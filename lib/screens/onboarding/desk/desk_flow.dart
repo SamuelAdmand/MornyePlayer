@@ -105,25 +105,11 @@ extension _DeskFlow on _OnboardingFlowState {
     _deskStep.hold(at);
   }
 
-  void _dropFolder(DropDoneDetails details) {
-    if (_leaving || !_deskStep.takesFolders) return;
-    _clock.wake();
-    _deskStep.drop([
-      for (final file in details.files) file.path,
-    ], details.localPosition);
-  }
-
   // ---- the window
 
   Widget _buildDesk(Widget page) => Listener(
     onPointerDown: (_) => _desk.tabbed = false,
-    child: DropTarget(
-      enable: widget.setup != null,
-      onDragEntered: (details) => _holdFolder(details.localPosition),
-      onDragUpdated: (details) => _holdFolder(details.localPosition),
-      onDragExited: (_) => _holdFolder(null),
-      onDragDone: _dropFolder,
-      child: FocusScope(
+    child: FocusScope(
         node: _desk!.keys,
         autofocus: true,
         onKeyEvent: _onKey,
@@ -133,7 +119,6 @@ extension _DeskFlow on _OnboardingFlowState {
           child: page,
         ),
       ),
-    ),
   );
 
   void _moveDeskFoot() {

@@ -2,8 +2,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class RadioStation {
-  const RadioStation({this.id = '', this.name = '', this.artUrl, this.country = '', this.tags = const []});
-  final String id, name, country;
+  const RadioStation({this.id = '', this.name = '', this.artUrl, this.country = '', this.region = '', this.tags = const []});
+  final String id, name, country, region;
   final String? artUrl;
   final List<String> tags;
 }

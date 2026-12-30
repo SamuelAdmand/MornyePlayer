@@ -596,18 +596,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
       final complete =
           finalOutputPaths != null && finalOutputPaths.length == tracks.length;
       if (complete) {
-        await CueSplitLibraryService().publish(
-          cuePath: cuePath,
-          audioPath: audioPath,
-          tracks: tracks,
-          outputPaths: finalOutputPaths,
-          sourceId: _isLocalItem && (!isSafSource || writeBackToSaf)
-              ? _localLibraryItem?.sourceId ?? LocalLibraryItem.legacySourceId
-              : LocalLibraryItem.legacySourceId,
-          sourceItemId: _isLocalItem && (!isSafSource || writeBackToSaf)
-              ? _localLibraryItem?.id
-              : null,
-        );
+        // STANDALONE-SHIM: CueSplitLibraryService is removed in Mornye Player.
         if (mounted) {
           await ref.read(localLibraryProvider.notifier).reloadFromStorage();
         }

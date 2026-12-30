@@ -13,11 +13,12 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
   ExtensionState build() => const ExtensionState(isInitialized: true);
 
   Future<void> ensureInitialized() async {}
-  Future<void> waitForInitialization() async {}
+  Future<void> waitForInitialization({Duration? timeout}) async {}
   Future<void> refreshExtensions() async {}
   Future<void> setProviderPriority(List<String> priority) async {}
   Future<void> setMetadataProviderPriority(List<String> priority) async {}
-  Future<void> setHomeFeedRegion(String extensionId, String region) async {}
+  Future<bool> setHomeFeedRegion(String extensionId, String region) async =>
+      false;
   Future<void> setExtensionEnabled(String id, bool enabled) async {}
   Future<void> setExtensionSettings(
     String extensionId,
@@ -32,7 +33,8 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
   List<String> getAllLyricsProviders() => const [];
   Map<String, dynamic> providerPriorityBackup() => const {};
   Future<Map<String, dynamic>> exportBackup({bool includeSecrets = false}) async => const {};
-  Future<void> restoreFromBackup(Object? data) async {}
+  Future<ExtensionRestoreResult> restoreFromBackup(Object? data) async =>
+      const ExtensionRestoreResult();
   Future<void> restoreProviderPriorityBackup(
     Map<String, dynamic> backup,
   ) async {}

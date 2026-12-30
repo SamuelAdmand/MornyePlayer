@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/download_queue_policy.dart';
 import 'package:mornye/providers/download_queue_state.dart';
 import 'package:mornye/services/library_reorganizer.dart';
+import 'package:mornye/services/outside/notice.dart' show RunSong;
 
 export 'package:mornye/providers/download_history_provider.dart';
 export 'package:mornye/providers/download_queue_policy.dart';
@@ -24,13 +25,19 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
   void dismissItem(String id) {}
   void cancelItem(String id) {}
   void removeItem(String id) {}
-  void retryItem(String id) {}
-  void retryAllFailed() {}
+  Future<void> retryItem(String id) async {}
+  void retryAllFailed({bool networkOnly = false}) {}
   void downloadNext(String id) {}
   void moveQueuedItem(String id, int delta) {}
   Future<void> clearAll() async {}
   void togglePause() {}
-  Future<int> addBatchesToQueue(Object? batches, [Object? a, Object? b]) async => 0;
+  List<RunSong> runSongs({int? limit}) => const [];
+  Future<int> addBatchesToQueue(
+    Object? batches,
+    String service, {
+    Object? qualityOverride,
+    bool networkOnly = false,
+  }) async => 0;
   void resumePendingDownloadsOnForeground() {}
   Future<void> flushQueuePersistence() async {}
   Future<void> handleVerificationNotificationTap(dynamic target) async {}
@@ -38,7 +45,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       const LibraryReorganizationPlan(root: '', safMode: false, moves: []);
   Future<LibraryReorganizationResult> applyLibraryReorganization(
     LibraryReorganizationPlan plan, {
-    Object? onProgress,
+    void Function(int done, LibraryReorganizationMove move)? onProgress,
     bool Function()? isCancelled,
   }) async => const LibraryReorganizationResult(moved: 0, failed: 0, missing: 0);
   Future<void> addToQueue(
@@ -50,6 +57,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     Object? qualityOverride,
     int? playlistPosition,
     bool keepBoth = false,
+    Object? replacesMissingFiles,
   }) async {}
   Future<int> addMultipleToQueue(
     List<dynamic> tracks,
@@ -58,12 +66,14 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     String? folderName,
     Object? quality,
     Object? qualityOverride,
+    Object? replacesMissingFiles,
   }) async => 0;
   Future<int> addIndividualTracksToQueue(
     List<dynamic> tracks,
     String service, {
     Object? quality,
     Object? qualityOverride,
+    Object? replacesMissingFiles,
   }) async => 0;
 
   @override

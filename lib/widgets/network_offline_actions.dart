@@ -61,6 +61,8 @@ class OfflineAvailabilityCover extends StatelessWidget {
   final double badgeSize;
   final double? size, inset;
 
+  Widget get badge => const SizedBox.shrink();
+
   @override
   Widget build(BuildContext context) => child;
 }

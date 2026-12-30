@@ -9,8 +9,6 @@ Future<void> togglePlayerStationFavorite(
   MediaItem item,
 ) async {}
 
-Future<void> showPlayerChaptersSheet(BuildContext context) async {}
-
 Future<void> addPlayerBookmark(
   BuildContext context,
   WidgetRef ref,

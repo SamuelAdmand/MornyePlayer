@@ -50,6 +50,7 @@ import 'package:mornye/utils/string_utils.dart';
 
 export 'package:mornye/services/audio_analysis_ffmpeg.dart';
 export 'package:mornye/services/audio_analysis_models.dart';
+export 'package:mornye/services/audio_compare_engine.dart';
 
 part 'audio_analysis_info_card.dart';
 part 'audio_compare_view.dart';

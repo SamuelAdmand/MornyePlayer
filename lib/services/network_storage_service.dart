@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:mornye/services/source_deletion_events.dart';
+
 enum NetworkProtocol { smb, webdav, http, subsonic }
 
 class NetworkListingException extends HttpException {
@@ -139,14 +141,22 @@ class NetworkStorageService {
       const [];
   Future<NetworkConnection?> connectionById(String id) async => null;
   Future<NetworkConnection?> connection(String id) async => null;
-  final _NoopConnectionRemovals connectionRemovals = const _NoopConnectionRemovals();
+  final SourceDeletionEvents connectionRemovals = SourceDeletionEvents();
   Future<String> prepareUpload(Object? a, [Object? b, Object? c]) async => '';
   Future<bool> replaceFile(Object? a, Object? b, {Object? original, Object? checkpoint, Object? progress}) async => false;
   Future<bool> editableFileExists(Object? a, [Object? b]) async => false;
   Future<List<NetworkEntry>> list(Object? a, [Object? b, Object? c]) async => const [];
-  Future<String> publishUpload(Object? a, Object? b, [Object? c, Object? d, Object? e]) async => '';
+  Future<String> publishUpload(
+    Object? a,
+    Object? b,
+    Object? c, {
+    Object? checkpoint,
+    Object? progress,
+  }) async => '';
   Future<String> resolve(String source, {bool playback = false}) async =>
       source;
+  Future<Stream<List<int>>?> readNasFile(String source) async => null;
+  Future<bool> isOrphanedSource(String source) async => false;
   bool reachable(String source) => false;
   Future<bool> canEditFile(String source) async => false;
   Future<bool> canDeleteFile(String source) async => false;
@@ -158,7 +168,18 @@ class NetworkStorageService {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-class _NoopConnectionRemovals {
-  const _NoopConnectionRemovals();
-  void Function() subscribe(void Function(String id) listener) => () {};
+String? subsonicSongIdFromPath(String path) => null;
+
+class NetworkFileDownload {
+  NetworkFileDownload(NetworkStorageService storage, {bool playback = false});
+  Future<String?> identity(String source) async => null;
+  Future<void> download(
+    String source,
+    File destination, {
+    required void Function() checkpoint,
+    required void Function(int received, int? total) progress,
+  }) async {}
+  void close() {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }

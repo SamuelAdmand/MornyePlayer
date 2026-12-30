@@ -281,7 +281,7 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
             playbackMixGain * (playbackSoftwareOutputGain.value ?? 1),
         linkDevice: linkSourceName(
           widget.linkSources,
-          widget.metadata.filePath,
+          widget.metadata.filePath ?? '',
         ),
       );
       final sections = facts.sections();

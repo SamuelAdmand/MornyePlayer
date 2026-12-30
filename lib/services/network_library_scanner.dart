@@ -29,3 +29,14 @@ class NetworkLibraryScanner {
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
+
+Future<String?> promoteNetworkLibraryCover(
+  String coverPath,
+  String targetDir,
+) async => null;
+
+Map<String, dynamic> networkLibraryRow(
+  String filePath,
+  NetworkEntry entry,
+  Map<String, dynamic> metadata,
+) => const {};

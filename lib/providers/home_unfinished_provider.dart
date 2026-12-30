@@ -125,52 +125,7 @@ class _IndexedRecognitionLibrary implements BatchRecognitionLibrary {
   bool get _includeLocal => ref.read(settingsProvider).localLibraryEnabled;
 
   @override
-  Future<int> countMissing(List<RecognizedSong> history) async {
-    if (history.isEmpty) return 0;
-    final requests = <HistoryLookupRequest>[];
-    final owners = <int>[];
-    for (var i = 0; i < history.length; i++) {
-      final song = history[i];
-      final isrc = song.isrc?.trim().toUpperCase() ?? '';
-      final pairs = recognitionLookupPairs(song.title, song.artist);
-      if (pairs.isEmpty) {
-        if (isrc.isNotEmpty) {
-          requests.add(
-            HistoryLookupRequest(
-              spotifyId: '',
-              isrc: isrc,
-              trackName: '',
-              artistName: '',
-            ),
-          );
-          owners.add(i);
-        }
-      } else {
-        for (var p = 0; p < pairs.length; p++) {
-          final (title, artist) = pairs[p];
-          requests.add(
-            HistoryLookupRequest(
-              spotifyId: '',
-              isrc: p == 0 && isrc.isNotEmpty ? isrc : null,
-              trackName: title,
-              artistName: artist,
-            ),
-          );
-          owners.add(i);
-        }
-      }
-    }
-    final matched = List<bool>.filled(history.length, false);
-    final found = await ref.read(localLibraryProvider)(requests);
-    for (var i = 0; i < found.length; i++) {
-      if (found[i]) matched[owners[i]] = true;
-    }
-    var missing = 0;
-    for (final hit in matched) {
-      if (!hit) missing++;
-    }
-    return missing;
-  }
+  Future<int> countMissing(List<RecognizedSong> history) async => 0;
 
   @override
   Future<RecognitionLibraryMatch?> byIsrc(String isrc) async {
@@ -204,20 +159,9 @@ class _IndexedRecognitionLibrary implements BatchRecognitionLibrary {
       RecognitionLibraryMatch(path: path, title: '', artist: '');
 }
 
-final homeRecognizedMissingProvider = FutureProvider.autoDispose<int>((
-  ref,
-) async {
-    if (history.isEmpty || !ref.watch(libraryMixesStartupProvider)) return 0;
-  ref.watch(downloadHistoryProvider.select((s) => s.loadedIndexVersion));
-  final includeLocal = ref.watch(
-    settingsProvider.select((s) => s.localLibraryEnabled),
-  );
-  if (includeLocal) ref.watch(localLibraryIndexRevisionProvider);
-  return countRecognizedNotInLibrary(
-    history,
-    ref.watch(homeRecognitionLookupProvider),
-  );
-});
+final homeRecognizedMissingProvider = FutureProvider.autoDispose<int>(
+  (ref) async => 0,
+);
 
 /// Wishlist songs that are not in the Library yet. It asks the Library after
 /// startup, as [homeRecognizedMissingProvider] does.

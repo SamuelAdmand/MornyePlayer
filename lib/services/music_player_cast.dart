@@ -122,7 +122,7 @@ class _MusicCast {
       startPaused: startPaused,
       limit: _MusicFormats._skipLimit,
     );
-    handler._runtime.notifyUnplayableSong(error.format, skipped: skip);
+    handler._runtime.notifyUnplayableSong(error.format ?? '', skipped: skip);
     _log.w('The cast device refused ${media.title} (${error.format}): $error');
     if (!skip) return false;
     handler._failures.playNext();

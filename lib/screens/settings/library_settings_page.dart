@@ -762,9 +762,7 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
         link:
             linkSourceName(ref.watch(linkSourceNamesProvider), source.path) !=
             null,
-        phone: ref
-            .watch(Provider((ref) => const AsyncValue<List<dynamic>>.data([])))
-            .contains(Uri.tryParse(source.path)?.host),
+        phone: false,
         failures: scan.failures,
         isScanning: scan.active,
         isFinalizing: scan.finalizing,

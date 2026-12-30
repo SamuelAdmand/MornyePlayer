@@ -9,6 +9,32 @@ enum RadioTabPage { radio, stations, podcasts, audiobooks }
 IconData radioTabPageIcon(RadioTabPage page, {bool mornye = false}) =>
     Icons.music_note_outlined;
 
+class _PodcastEpisodeInner {
+  const _PodcastEpisodeInner();
+  String get id => '';
+  String get title => '';
+  String? get imageUrl => null;
+}
+
+class _PodcastShowInner {
+  const _PodcastShowInner();
+  String get id => '';
+  String get title => '';
+  String? get imageUrl => null;
+}
+
+class _AudiobookInner {
+  const _AudiobookInner();
+  String get id => '';
+  String get title => '';
+  String? get coverPath => null;
+}
+
+class _AudiobookViewShim {
+  const _AudiobookViewShim();
+  _AudiobookInner get book => const _AudiobookInner();
+}
+
 class _HomeSpokenItem {
   const _HomeSpokenItem();
   String get id => '';
@@ -20,8 +46,8 @@ class _HomeSpokenItem {
   double get fraction => 0;
   bool get isEpisode => false;
   bool get isBook => false;
-  dynamic get episode => null;
-  dynamic get book => null;
+  PodcastEpisodeView? get episode => null;
+  _AudiobookViewShim? get book => null;
 }
 
 class PodcastEpisodeView {
@@ -31,8 +57,8 @@ class PodcastEpisodeView {
   String get showTitle => '';
   String? get artworkUrl => null;
   int get durationMs => 0;
-  dynamic get episode => null;
-  dynamic get show => null;
+  _PodcastEpisodeInner get episode => const _PodcastEpisodeInner();
+  _PodcastShowInner get show => const _PodcastShowInner();
 }
 
 class RadioStation {
@@ -42,6 +68,7 @@ class RadioStation {
   String? get favicon => null;
   String? get artUrl => null;
   String get country => '';
+  String get region => '';
   List<String> get tags => const [];
 }
 
@@ -50,22 +77,8 @@ class _RadioShimState {
   List<RadioStation> get stations => const [];
   List<RadioStation> get favorites => const [];
   List<RadioStation> get recent => const [];
+  List<RadioStation> get recents => const [];
   bool get isLoading => false;
-}
-
-class _NewReleaseShim {
-  const _NewReleaseShim();
-  String get id => '';
-  String get name => '';
-  String get title => '';
-  String get artistName => '';
-  String get artist => '';
-  String get artistId => '';
-  String get albumType => 'album';
-  String? get coverUrl => null;
-  String? get releaseDate => null;
-  String get providerId => '';
-  int get totalTracks => 0;
 }
 
 final _homeSpokenContinueProvider = Provider<AsyncValue<List<_HomeSpokenItem>>>(
@@ -89,18 +102,29 @@ final radioProvider = NotifierProvider<_RadioShimNotifier, _RadioShimState>(
   _RadioShimNotifier.new,
 );
 
-final homeNewReleasesProvider = Provider<AsyncValue<List<_NewReleaseShim>>>(
+final homeNewReleasesProvider = Provider<AsyncValue<List<WeeklyRelease>>>(
   (ref) => const AsyncValue.data([]),
 );
 
 const int homeReleaseDays = 0;
 
-final radioStationPlaybackProvider = Provider.family<Object?, Object?>((ref, station) => null);
+final radioStationPlaybackProvider = Provider.family<MediaPlaybackUi, String>(
+  (ref, station) => _homeNotPlaying,
+);
 
 List<String> radioStationGenres(RadioStation station) => const [];
 String _homeTimeLeft(Object l10n, Duration remaining) => '';
 Future<void> playEpisode(WidgetRef ref, dynamic ep, [dynamic show]) async {}
 Future<void> playBook(WidgetRef ref, dynamic book, [dynamic extra]) async {}
+Future<void> playStation(WidgetRef ref, RadioStation station) async {}
+Future<String?> openMusicRecognition(
+  BuildContext context, {
+  BuildContext? from,
+  bool listenOnOpen = true,
+}) async => null;
+Future<void> openPodcastShow(BuildContext context, String url) async {}
+Future<void> showLinkDevicesSheet(BuildContext context) async {}
+Future<void> showDesktopLinkDevicesSheet(BuildContext context) async {}
 Future<void> showPodcastEpisodeMenu(
   BuildContext context,
   WidgetRef ref,
@@ -150,6 +174,30 @@ Widget _HomeStationsShelf({
 
 class PodcastsScreen extends StatelessWidget {
   const PodcastsScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class AudiobooksScreen extends StatelessWidget {
+  const AudiobooksScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class ExtensionsPage extends StatelessWidget {
+  const ExtensionsPage({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class LinkDesktopSettingsPage extends StatelessWidget {
+  const LinkDesktopSettingsPage({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class LinkSettingsPage extends StatelessWidget {
+  const LinkSettingsPage({super.key});
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }

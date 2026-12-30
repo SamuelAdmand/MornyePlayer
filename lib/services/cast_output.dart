@@ -71,7 +71,8 @@ class CastOutput extends ChangeNotifier {
   Future<void> setVolume(double value) async {}
   Future<void> openNativePicker() async {}
   Future<void> refresh() async {}
-  Future<void> discover({Set<CastKind>? kinds}) async {}
+  Future<void> discover(bool on, {Set<CastKind>? kinds}) async {}
+  Future<bool> showPicker() async => false;
   Stream<Map<String, dynamic>> get updates => const Stream.empty();
   Future<void> initialize() async {}
   String? get host => null;

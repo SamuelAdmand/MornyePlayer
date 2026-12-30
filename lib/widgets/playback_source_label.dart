@@ -10,7 +10,7 @@ final _sourceNameProvider = FutureProvider.family<String?, String>((
   id,
 ) async {
   try {
-    return (await NetworkStorageService.instance.connection(id)).name;
+    return (await NetworkStorageService.instance.connection(id))?.name;
   } catch (_) {
     return null;
   }

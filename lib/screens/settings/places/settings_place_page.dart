@@ -738,11 +738,21 @@ class _ControlFade extends ValueNotifier<bool> {
 Future<void> openDeskPairing(BuildContext context, WidgetRef ref) async {}
 void openDeskPermissions(BuildContext context, Object? device) {}
 class DeskDevicesPicture extends StatelessWidget {
-  const DeskDevicesPicture({super.key, this.onPair, this.onPermissions, this.devices, this.connected, this.facts, this.compact = false});
+  const DeskDevicesPicture({
+    super.key,
+    this.onPair,
+    this.onPermissions,
+    this.devices,
+    this.connected,
+    this.facts,
+    this.compact = false,
+    this.upright = false,
+    this.onFocused,
+  });
   final VoidCallback? onPair;
   final void Function(dynamic phone)? onPermissions;
-  final Object? devices, connected, facts;
-  final bool compact;
+  final Object? devices, connected, facts, onFocused;
+  final bool compact, upright;
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }

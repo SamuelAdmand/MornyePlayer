@@ -12,10 +12,11 @@ class ExtensionAlbumScreen extends StatelessWidget {
     this.coverUrl,
     this.initialAlbumType,
     this.initialTotalTracks,
+    this.previewCacheWidth,
     this.id,
   });
   final Object? album, providerId, extensionId, albumId, albumName, coverUrl;
-  final Object? initialAlbumType, initialTotalTracks, id;
+  final Object? initialAlbumType, initialTotalTracks, previewCacheWidth, id;
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }

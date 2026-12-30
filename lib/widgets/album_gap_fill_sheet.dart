@@ -42,3 +42,10 @@ Future<void> showAlbumGapFill(
   Object? gap,
   Object? extra,
 ]) async {}
+
+class AlbumMissingSongsSliver extends StatelessWidget {
+  const AlbumMissingSongsSliver({super.key, this.gap});
+  final Object? gap;
+  @override
+  Widget build(BuildContext context) => const SliverToBoxAdapter();
+}

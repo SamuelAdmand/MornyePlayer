@@ -4,7 +4,7 @@ class ConversionLibraryService {
   static const bool available = false;
   static Future<void> convert(Object? args) async {}
   static Future<String?> copySafSourceToTemp(Object? a, [Object? b]) async => null;
-  static Future<dynamic> publishSafConversion({
+  static Future<({String uri})?> publishSafConversion({
     Object? treeUri,
     Object? relativeDir,
     Object? originalFileName,

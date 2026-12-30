@@ -20,7 +20,10 @@ class NetworkMetadataService {
 
   Future<List<int>?> readCover(String source) async => null;
   Future<void> clearCache() async {}
-  Future<void> invalidate([Object? a, Object? b]) async {}
+  Future<void> invalidate(
+    Object? a, {
+    bool refreshArtwork = false,
+  }) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;

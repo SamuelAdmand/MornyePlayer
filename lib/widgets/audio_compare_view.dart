@@ -1,3 +1,8 @@
 // STANDALONE-SHIM: Audio compare removed.
-import 'package:flutter/widgets.dart';
-class AudioCompareView extends StatelessWidget { const AudioCompareView({super.key, this.track, this.item}); final Object? track, item; @override Widget build(BuildContext context) => const SizedBox.shrink(); }
+part of 'audio_analysis_widget.dart';
+
+Future<void> pickAndShowAudioCompare(
+  BuildContext context, {
+  required String referencePath,
+  int? referenceSize,
+}) async {}

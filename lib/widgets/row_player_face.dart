@@ -208,12 +208,13 @@ class _RowPlayerFaceState extends ConsumerState<RowPlayerFace> {
     );
     final rowTitle = rowPlayerTitleStyle(textTheme).copyWith(color: ink);
     // A row names the chapter, the floating card the file it is in.
-    final chapter = window == null || window.chapter < 0
+    final chapterIndex = window?.chapter as int?;
+    final chapter = chapterIndex == null || chapterIndex < 0
         ? null
         : playerChapterTitle(
             context.l10n,
-            ref.watch(playerChaptersProvider)[window.chapter],
-            window.chapter,
+            ref.watch(playerChaptersProvider)[chapterIndex],
+            chapterIndex,
           );
     final renamed = chapter != null && chapter != item.title;
     Widget title = ExplicitTrackTitle(

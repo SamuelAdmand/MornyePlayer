@@ -17,3 +17,15 @@ Future<Object?> linkTransferSongsOfPlaying(WidgetRef ref, {required String media
 Future<void> linkDownloadTracksOnDesktop(BuildContext context, WidgetRef ref, Object? tracks) async {}
 List<dynamic> linkPhoneSongItemsOf(Object? item) => const [];
 List<ContextMenuAction> desktopLinkTransferActions(BuildContext context, WidgetRef ref, Object? tracks) => const [];
+List<ContextMenuAction> linkTransferActions(
+  BuildContext context,
+  WidgetRef ref,
+  Object? items, {
+  VoidCallback? onDone,
+}) => const [];
+List<Widget> linkTransferSelectionActions(
+  BuildContext context,
+  WidgetRef ref,
+  Object? items, {
+  VoidCallback? onClose,
+}) => const [];

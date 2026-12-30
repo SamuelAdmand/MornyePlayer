@@ -107,30 +107,7 @@ class _MusicFormats {
     // A station's stream never ends, so it has no whole copy to make.
     if (media.kind.isLive) return null;
     if (owns(path)) {
-      if (_windows && error is MediaKitFileException) {
-        await invalidate(media.source);
-      }
       return null;
-    }
-    if (error is MediaKitFileException && canRecoverFile(media, path)) {
-      final stat = await FileStat.stat(path);
-      if (stat.type != FileSystemEntityType.file ||
-          stat.size <= 0 ||
-          generation != handler._playRequestGeneration ||
-          handler._disposed) {
-        return null;
-      }
-      _decoding = generation;
-      try {
-        final copy = await _copy(media, path, _format(media));
-        if (copy != null) {
-          _recovered.removeWhere((source, _) => !_copies.has(source));
-          _recovered[path] = stat;
-        }
-        return copy;
-      } finally {
-        _decoding = null;
-      }
     }
     if (!_avPlayer) return null;
     final format = _format(media);

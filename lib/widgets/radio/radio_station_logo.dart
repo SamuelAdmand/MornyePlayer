@@ -325,7 +325,7 @@ class _RadioStationArtworkState extends State<RadioStationArtwork> {
   }
 
   void _read() {
-    final art = Uri.tryParse(widget.station.artUrl);
+    final art = Uri.tryParse(widget.station.artUrl ?? '');
     final url = _url =
         art != null && art.scheme == 'https' && art.host.isNotEmpty
         ? widget.station.artUrl

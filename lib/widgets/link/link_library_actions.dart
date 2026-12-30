@@ -27,6 +27,7 @@ Future<bool> runLinkLibraryAction(
   LinkLibraryAction action, {
   VoidCallback? onAccepted,
   Object? metadata,
+  Object? task,
 }) async => false;
 
 IconData linkLibraryActionIcon(LinkLibraryAction action) => Icons.link_off;

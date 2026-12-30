@@ -5,3 +5,5 @@ class LinkHostFeatures {
   static const playback = 'playback';
   static const downloads = 'downloads';
 }
+
+bool isLinkPhoneSourceId(String id) => false;
