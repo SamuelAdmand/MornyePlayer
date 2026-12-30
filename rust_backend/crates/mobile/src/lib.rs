@@ -6,8 +6,6 @@
 //! contract.
 
 mod cancellation;
-#[cfg(feature = "uniffi")]
-mod cast;
 mod data_jobs;
 mod extensions;
 mod ffmpeg;
@@ -15,8 +13,6 @@ mod filename;
 mod hires;
 #[cfg(feature = "uniffi")]
 mod library_metadata;
-#[cfg(feature = "uniffi")]
-mod link;
 mod logging;
 mod lyrics;
 mod manager;
@@ -36,8 +32,6 @@ mod native_lyrics_translation;
 mod native_music_haptics;
 mod native_playlist_write;
 mod native_playlists;
-mod native_recognition;
-mod network_tags;
 mod progress;
 mod repository;
 mod tags;

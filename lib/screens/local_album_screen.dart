@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/widgets/album_gap_fill_sheet.dart';
+import 'package:mornye/providers/album_gap_fill_provider.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/album_track_sort_provider.dart';
 import 'package:mornye/models/album_track_time.dart';
@@ -12,10 +14,7 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/services/library_album_artwork.dart';
-import 'package:mornye/providers/album_gap_fill_provider.dart';
-import 'package:mornye/services/album_gap_fill.dart';
 import 'package:mornye/services/library_database.dart';
-import 'package:mornye/widgets/album_gap_fill_sheet.dart';
 import 'package:mornye/models/album_track_order.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/services/local_track_redownload_service.dart';
@@ -36,8 +35,6 @@ import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_top_row.dart';
 import 'package:mornye/widgets/desktop/library_track_menu.dart';
-import 'package:mornye/widgets/link/link_library_actions.dart';
-import 'package:mornye/services/link/link_library_jobs.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/album_track_tile.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -217,18 +214,6 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
       for (final track in selectedAlbumTracks(currentTracks)) track.id: track,
     };
     final selected = tracksById.values.map(albumItem).toList();
-    if (hasLinkLibrarySongs(container, selected)) {
-      await runLinkLibraryAction(
-        context,
-        container,
-        selected,
-        LinkLibraryAction.delete,
-        onAccepted: () {
-          if (mounted) exitSelectionMode();
-        },
-      );
-      return;
-    }
     final libraryNotifier = ref.read(localLibraryProvider.notifier);
     var deletedIds = const <String>[];
 

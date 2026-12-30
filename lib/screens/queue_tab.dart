@@ -80,6 +80,7 @@ import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, RenderSliver;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
@@ -178,7 +179,6 @@ import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/desktop_album_grid.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
 import 'package:mornye/widgets/desktop/desktop_download_row.dart';

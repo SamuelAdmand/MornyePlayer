@@ -11,7 +11,6 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/app_backup_provider.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/equalizer_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
@@ -19,19 +18,12 @@ import 'package:mornye/providers/library_counts_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/network_offline_provider.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/usb_output_provider.dart';
 import 'package:mornye/screens/settings/places/pictures/picture_facts.dart';
 import 'package:mornye/services/folder_path_template.dart';
 import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/link/client/link_client_controller.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
-import 'package:mornye/services/link/link_client_api.dart';
-import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -180,14 +172,7 @@ final pictureFilesProvider = FutureProvider.autoDispose<PictureFiles>((
 
 /// The servers saved in the app; the person's own linked devices are not
 /// among them.
-final _serversProvider = FutureProvider.autoDispose<int>((ref) async {
-  // Read again after the pages that add and remove servers.
-  ref.watch(networkUploadConnectionsProvider);
-  final linked = ref.watch(linkSourceNamesProvider);
-  final storage = ref.watch(networkOfflineStorageProvider);
-  final connections = await storage.connections();
-  return connections.where((server) => !linked.containsKey(server.id)).length;
-});
+final _serversProvider = FutureProvider.autoDispose<int>((ref) async => 0);
 
 final _accountsProvider = Provider.autoDispose<PictureAccounts>((ref) {
   final runtime = ref.watch(musicPlayerRuntimeProvider);
@@ -221,44 +206,7 @@ final _accountsProvider = Provider.autoDispose<PictureAccounts>((ref) {
 
 typedef _Devices = ({int count, bool connected, bool isPhone});
 
-final _devicesProvider = Provider.autoDispose<_Devices>((ref) {
-  if (isDesktopPlatform) {
-    return ref.watch(
-      linkDesktopHostProvider.select((state) {
-        final devices = state.devices.where((device) => !device.subsonicOnly);
-        final connected = state.clients.isNotEmpty;
-        final platform = connected
-            ? state.clients.first.platform
-            : devices.firstOrNull?.platform;
-        return (
-          count: math.max(devices.length, state.clients.length),
-          connected: connected,
-          isPhone:
-              platform == null || platform == 'android' || platform == 'ios',
-        );
-      }),
-    );
-  }
-  if (!ref.watch(linkClientSupportedProvider)) {
-    return (count: 0, connected: false, isPhone: false);
-  }
-  return ref.watch(
-    linkClientControllerProvider.select((state) {
-      final connected = state.servers
-          .where(
-            (server) =>
-                state.connections[server.serverId] ==
-                LinkConnectionState.connected,
-          )
-          .firstOrNull;
-      return (
-        count: state.servers.length,
-        connected: connected != null,
-        isPhone: (connected ?? state.servers.firstOrNull)?.isPhone ?? false,
-      );
-    }),
-  );
-});
+final _devicesProvider = Provider.autoDispose<_Devices>((ref) => (count: 0, connected: false, isPhone: true));
 
 typedef _Download = ({
   PictureQuality quality,
@@ -487,22 +435,10 @@ final pictureFactsProvider = Provider.autoDispose<PictureFacts>((ref) {
     devices: devices.count,
     deviceConnected: devices.connected,
     deviceIsPhone: devices.isPhone,
-    hasSpoken:
-        ref.watch(
-          podcastsProvider.select(
-            (state) => state.shows.any((show) => show.show.isFollowed),
-          ),
-        ) ||
-        ref.watch(audiobooksProvider.select((state) => state.books.isNotEmpty)),
+    hasSpoken: false,
     looksForEpisodes: settings.podcastAutoRefresh,
     downloadsEpisodes: settings.podcastAutoDownload,
-    newEpisodes: ref.watch(
-      podcastsProvider.select(
-        (state) => state.shows
-            .where((show) => show.show.isFollowed)
-            .fold(0, (sum, show) => sum + show.newEpisodes),
-      ),
-    ),
+    newEpisodes: 0,
     quality: download.quality,
     format: download.format,
     songMegabytes: download.megabytes,

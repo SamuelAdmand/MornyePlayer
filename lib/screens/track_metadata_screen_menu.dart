@@ -14,11 +14,9 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
     final showPlayer = ref.read(playerUiEnabledProvider);
     final localItem = _localLibraryItem;
     final downloadItem = _downloadItem;
-    final linkTransfers = linkTransfersAvailable(ref);
-    final desktopSongs = localItem == null || !linkTransfers
-        ? const <LinkOfflineSong>[]
-        : linkDesktopSongsOf(ref, [localItem]);
-    final linkClient = ref.read(linkPhoneClientProvider);
+    const linkTransfers = false;
+    const desktopSongs = <Object>[];
+    const Object? linkClient = null;
     final remoteItem = localItem == null
         ? null
         : UnifiedLibraryItem.fromLocalLibrary(localItem);
@@ -26,8 +24,8 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
         _fileExists &&
         remoteItem != null &&
         linkClient != null &&
-        linkClient.server.supports(LinkHostFeatures.libraryJobs) &&
-        linkDesktopSongId(remoteItem.filePath, linkClient.server) != null;
+        false &&
+        false;
     final container = ProviderScope.containerOf(screenContext, listen: false);
     // The computer's copy offers the file actions of a song on this phone,
     // in the same places and words; the dialogs name the computer.

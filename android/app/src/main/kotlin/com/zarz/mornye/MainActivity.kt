@@ -804,18 +804,8 @@ open class MainActivity: DiscordRpcActivity() {
                             result.success(DownloadService.isServiceRunning())
                         }
                         "startBackgroundWork" -> handleStartBackgroundWork(call, result)
-                        "startLinkConnectionService" -> {
-                            result.success(
-                                LinkConnectionService.start(
-                                    this@MainActivity,
-                                    call.argument<String>("name") ?: "Mornye",
-                                ),
-                            )
-                        }
-                        "stopLinkConnectionService" -> {
-                            LinkConnectionService.stop(this@MainActivity)
-                            result.success(null)
-                        }
+                        "startLinkConnectionService" -> result.success(false)
+                        "stopLinkConnectionService" -> result.success(null)
                         "updateBackgroundWork" -> handleUpdateBackgroundWork(call, result)
                         "stopBackgroundWork" -> {
                             BackgroundWorkService.stop(call.argument<String>("kind") ?: "")

@@ -14,20 +14,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/saf_migration_prompt_store.dart';
 import 'package:mornye/providers/app_backup_provider.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_auto_update_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/lock_screen_lyrics_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
-import 'package:mornye/providers/media_kinds_wiring.dart' show podcastFeedLink;
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/version_watch_provider.dart';
 import 'package:mornye/providers/playback_notification_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/track_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
@@ -38,9 +29,7 @@ import 'package:mornye/screens/library_directory_screen.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/screens/listening_statistics_screen.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
-import 'package:mornye/screens/repo_tab.dart';
 import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/places/place_parts.dart'
     show settingsPartPage;
 import 'package:mornye/screens/settings/places/settings_place.dart';
@@ -56,18 +45,13 @@ import 'package:mornye/services/desktop_icon_progress.dart';
 import 'package:mornye/services/discord_presence_service.dart';
 import 'package:mornye/services/app_actions.dart';
 import 'package:mornye/services/notification_service.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/services/update_checker.dart';
 import 'package:mornye/services/version_memory.dart';
-import 'package:mornye/widgets/app_announcement_dialog.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/download_queue_feedback.dart';
 import 'package:mornye/widgets/folder_sheet.dart';
 import 'package:mornye/widgets/picture_sheet/picture_sheet.dart'
     show showPictureSheet;
 import 'package:mornye/widgets/open_audio_button.dart';
 import 'package:mornye/widgets/opening/opening_places.dart';
-import 'package:mornye/widgets/update_dialog.dart';
 import 'package:mornye/widgets/nav_destination_icons.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/mini_player.dart';
@@ -79,8 +63,6 @@ import 'package:mornye/widgets/tv_shell.dart';
 import 'package:mornye/widgets/lazy_tab_view.dart';
 import 'package:mornye/models/outside_look.dart';
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/screens/radio_tab.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/expressive_navigation_bar.dart';
 import 'package:mornye/widgets/floating_chrome_row.dart';
 import 'package:mornye/widgets/holiday_snow.dart';
@@ -98,7 +80,6 @@ import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 import 'package:mornye/widgets/search_moved_hint.dart';
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
-import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/widgets/desktop/desktop_player_bar.dart'
     show
@@ -121,11 +102,9 @@ final _log = AppLogger('MainShell');
 /// The badge counts on Library (queued downloads) and Store (extension
 /// updates). Only the icon or sidebar row watches each count, so a download
 /// finishing leaves the rest of the navigation and its player alone.
-int _watchQueuedCount(WidgetRef ref) =>
-    ref.watch(downloadQueueProvider.select((s) => s.queuedCount));
+int _watchQueuedCount(WidgetRef ref) => 0;
 
-int _watchRepoUpdatesCount(WidgetRef ref) =>
-    ref.watch(repoProvider.select((s) => s.updatesAvailableCount));
+int _watchRepoUpdatesCount(WidgetRef ref) => 0;
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -286,13 +265,13 @@ class _MainShellState extends ConsumerState<MainShell>
   /// tab requests also arrive outside a build.
   bool get _settingsTab => shellSettingsIsTab(
     mornye: _indexStyleMornye ?? false,
-    showRadio: ref.read(settingsProvider).showsRadioTab,
+    showRadio: false,
   );
 
   /// The destinations of the bar, rail or sidebar, in order.
   List<ShellTab> _tabOrder(AppSettings settings) => shellTabOrder(
-    showRadio: settings.showsRadioTab,
-    showStore: settings.showExtensionStore,
+    showRadio: false,
+    showStore: false,
     settingsTab: _settingsTab,
   );
 
@@ -455,23 +434,11 @@ class _MainShellState extends ConsumerState<MainShell>
       unawaited(_restorePlayback());
       // Off the startup path: waits for extensions, then fills the Store
       // badge and installs updates without the Store tab being opened.
-      unawaited(
-        ref.read(extensionAutoUpdateProvider.notifier).checkAfterStartup(),
-      );
       if (ref.read(settingsProvider).usesBuiltInPlayer) {
-        unawaited(() async {
-          // Feeds wait behind the extensions, and refresh without them too.
-          try {
-            await ref.read(extensionProvider.notifier).ensureInitialized();
-          } catch (_) {}
-          if (!mounted) return;
-          await ref.read(podcastRefresherProvider).checkAfterStartup();
-        }());
       }
       unawaited(_autoBackupAfterStartup());
       // Library menus are built synchronously and offer an upload only once
       // the writable connections are known.
-      ref.read(networkUploadConnectionsProvider);
       _setupShareListener();
       await _checkSafMigration();
       if (!mounted) return;
@@ -556,7 +523,6 @@ class _MainShellState extends ConsumerState<MainShell>
     final runtime = ref.read(musicPlayerRuntimeProvider);
     try {
       await runtime.restoreSession();
-      await ref.read(extensionProvider.notifier).ensureInitialized();
       if (!mounted) return;
       await runtime.recoverRestoredArtwork();
     } on Object catch (error) {
@@ -599,9 +565,7 @@ class _MainShellState extends ConsumerState<MainShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _initialSafRepairComplete) {
       unawaited(_repairSafAccessIfNeeded());
-      unawaited(ref.read(extensionAutoUpdateProvider.notifier).checkOnResume());
       if (ref.read(settingsProvider).usesBuiltInPlayer) {
-        unawaited(ref.read(podcastRefresherProvider).checkOnResume());
       }
       unawaited(ref.read(autoBackupRunnerProvider).check());
     } else if (state == AppLifecycleState.paused) {
@@ -657,54 +621,12 @@ class _MainShellState extends ConsumerState<MainShell>
   Future<void> _handleSharedUrl(String url) async {
     if (!mounted) return;
 
-    // A podcast feed opens its show before any extension reads the link:
-    // in Radio, or on the open tab while Radio is off.
-    final feedUrl = ref.read(settingsProvider).usesBuiltInPlayer
-        ? podcastFeedLink(url)
-        : null;
-    if (feedUrl != null) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      radioTabPage.value = RadioTabPage.podcasts;
-      _onShellTabRequested(ShellTab.radio);
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      final radio = ShellNavigationService.radioTabNavigatorKey.currentState;
-      radio?.popUntil((route) => route.isFirst);
-      final navigator =
-          radio ??
-          ShellNavigationService.activeTabNavigator() ??
-          Navigator.of(context);
-      unawaited(
-        navigator.push(
-          SteadyPageRoute<void>(
-            builder: (_) => PodcastShowScreen(feedUrl: feedUrl),
-          ),
-        ),
-      );
-      return;
-    }
-
-    Navigator.of(context).popUntil((route) => route.isFirst);
-    _onShellTabRequested(ShellTab.search);
-    _searchTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-    // Mount the lazy Search page before the metadata listener handles the link.
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
     ref.read(settingsProvider.notifier).setHasSearchedBefore();
     if (mounted) {
-      final linkClient = ref.read(linkPhoneClientProvider);
       showAppSnackBar(
         context,
         content: Text(context.l10n.loadingSharedLink),
         // A paired desktop can take the link instead.
-        action: linkClient == null || !linkTakesSharedUrls(linkClient)
-            ? null
-            : SnackBarAction(
-                label: context.l10n.linkSendToDesktop(
-                  linkDesktopName(linkClient),
-                ),
-                onPressed: () => showLinkSharedUrlSheet(context, ref, url),
-              ),
       );
     }
     await ref.read(trackProvider.notifier).fetchFromUrl(url);
@@ -779,7 +701,7 @@ class _MainShellState extends ConsumerState<MainShell>
   /// or with no feed to open on, it goes to the field.
   void _openSearchFromBar() {
     final index = _indexOf(ShellTab.search)!;
-    if (_currentIndex == index || ref.read(homeFeedExtensionProvider) == null) {
+    if (_currentIndex == index) {
       ShellNavigationService.requestSearch();
     } else {
       _onNavTap(index);
@@ -1411,19 +1333,8 @@ class _MainShellState extends ConsumerState<MainShell>
       settingsProvider.select((s) => s.listeningStatisticsEnabled),
       (_, enabled) => listeningRecorder.setEnabled(enabled),
     );
-    ref.listen(extensionAutoUpdateProvider, (_, notice) {
-      if (notice == null) return;
-      showAppSnackBar(
-        context,
-        content: Text(context.l10n.extensionsAutoUpdatedCount(notice.count)),
-      );
-    });
-    final showStore = ref.watch(
-      settingsProvider.select((s) => s.showExtensionStore),
-    );
-    final showRadio = ref.watch(
-      settingsProvider.select((s) => s.showsRadioTab),
-    );
+    const showStore = false;
+    const showRadio = false;
     final heroAnimationsEnabled = ref.watch(
       settingsProvider.select((s) => s.heroAnimationsEnabled),
     );
@@ -1462,21 +1373,6 @@ class _MainShellState extends ConsumerState<MainShell>
           child: _libraryRoot,
         ),
       ),
-      if (showRadio)
-        _TabNavigator(
-          key: const ValueKey('tab-radio'),
-          navigatorKey: ShellNavigationService.radioTabNavigatorKey,
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RadioTab(),
-        ),
-      if (showStore)
-        _TabNavigator(
-          key: const ValueKey('tab-repo'),
-          navigatorKey: _repoTabNavigatorKey,
-          observers: [_repoPreviewStopObserver],
-          heroAnimationsEnabled: heroAnimationsEnabled,
-          child: const RepoTab(),
-        ),
       _TabNavigator(
         key: const ValueKey('tab-search'),
         navigatorKey: _searchTabNavigatorKey,
@@ -1596,7 +1492,7 @@ class _MainShellState extends ConsumerState<MainShell>
     if (isAndroidTv) {
       final body = SelectionOverlayHost(child: pageView);
       final destinations = _navigationDestinations(order);
-      return DownloadQueueFeedback(
+      return KeyedSubtree(
         child: BackButtonListener(
           onBackButtonPressed: () async {
             await _handleBackPress();
@@ -1626,8 +1522,8 @@ class _MainShellState extends ConsumerState<MainShell>
       final links = mornye
           ? _desktopLibraryLinks()
           : const <DesktopSidebarLink>[];
-      return DownloadQueueFeedback(
-        child: DesktopLinkTransferNotices(
+      return KeyedSubtree(
+        child: KeyedSubtree(
           child: ValueListenableBuilder(
             valueListenable: messagePane,
             builder: (context, pane, child) => FloatingChromeFrame(
@@ -1683,7 +1579,7 @@ class _MainShellState extends ConsumerState<MainShell>
     final filterUnderlay =
         !context.isMornye &&
         Theme.of(context).platform == TargetPlatform.android;
-    return DownloadQueueFeedback(
+    return KeyedSubtree(
       child: ValueListenableBuilder<Animation<double>?>(
         valueListenable: _settingsSlide,
         builder: (context, slide, child) => ClipRect(

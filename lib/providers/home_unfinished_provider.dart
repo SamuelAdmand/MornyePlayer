@@ -6,9 +6,7 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_counts_provider.dart';
 import 'package:mornye/providers/library_mixes_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/music_recognition_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/wishlist_owned_provider.dart';
 import 'package:mornye/services/album_completeness.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/music_recognition_library.dart';
@@ -84,7 +82,7 @@ LibraryCountsRequest incompleteAlbumsCountRequest({
 final homeIncompleteAlbumCountProvider = FutureProvider.autoDispose<int>((
   ref,
 ) async {
-  if (!ref.watch(libraryMixesStartupProvider)) return 0;
+  if (!ref.watch(libraryMixesStartupProvider)) const history = <dynamic>[]; return 0;
   final includeLocal = ref.watch(
     settingsProvider.select((s) => s.localLibraryEnabled),
   );
@@ -163,7 +161,7 @@ class _IndexedRecognitionLibrary implements BatchRecognitionLibrary {
       }
     }
     final matched = List<bool>.filled(history.length, false);
-    final found = await ref.read(librarySongLookupProvider)(requests);
+    final found = await ref.read(localLibraryProvider)(requests);
     for (var i = 0; i < found.length; i++) {
       if (found[i]) matched[owners[i]] = true;
     }
@@ -209,8 +207,7 @@ class _IndexedRecognitionLibrary implements BatchRecognitionLibrary {
 final homeRecognizedMissingProvider = FutureProvider.autoDispose<int>((
   ref,
 ) async {
-  final history = ref.watch(recognitionHistoryProvider);
-  if (history.isEmpty || !ref.watch(libraryMixesStartupProvider)) return 0;
+    if (history.isEmpty || !ref.watch(libraryMixesStartupProvider)) return 0;
   ref.watch(downloadHistoryProvider.select((s) => s.loadedIndexVersion));
   final includeLocal = ref.watch(
     settingsProvider.select((s) => s.localLibraryEnabled),
@@ -229,7 +226,7 @@ final homeWishlistMissingProvider = Provider.autoDispose<int>((ref) {
     libraryCollectionsProvider.select((s) => s.wishlist),
   );
   if (wishlist.isEmpty || !ref.watch(libraryMixesStartupProvider)) return 0;
-  final owned = ref.watch(wishlistOwnedKeysProvider);
+  final owned = const AsyncValue<Set<String>>.data({});
   // A lookup that fails leaves the Wishlist's own count.
   final keys = owned.hasError ? const <String>{} : owned.value;
   if (keys == null) return 0;

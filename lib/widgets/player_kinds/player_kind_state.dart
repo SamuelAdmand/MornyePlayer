@@ -1,3 +1,4 @@
+import 'package:mornye/providers/radio_provider.dart';
 import 'dart:async' show Timer;
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
@@ -6,8 +7,6 @@ import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/services/radio/radio_genres.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';

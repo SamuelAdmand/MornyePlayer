@@ -15,7 +15,7 @@ class AppInfo {
   static String versionLabel({bool debug = kDebugMode}) =>
       debug ? 'Internal' : version;
 
-  static const String appName = 'Mornye';
+  static const String appName = 'Mornye Player';
   static const String license = 'LGPL-3.0-only';
   static const String copyright = '© 2026 Zarz Eleutherius';
 
@@ -24,7 +24,7 @@ class AppInfo {
   static const String githubRepo = 'mornyeapp/Mornye';
   static const String githubUrl = 'https://github.com/$githubRepo';
 
-  /// Desktop packages are published here; the source stays in [githubRepo].
+  /// Upstream repository synced into this standalone local player.
   static const String desktopGithubRepo = 'mornyeapp/Mornye-Desktop';
   // The server keeps the endpoint name from before the rename.
   static const String remoteConfigApiUrl =

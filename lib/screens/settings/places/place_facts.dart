@@ -44,9 +44,7 @@ Map<SettingsPlace, String> watchPlaceFacts(
   final builtInPlayer = ref.watch(
     settingsProvider.select((s) => s.usesBuiltInPlayer),
   );
-  final extensions = ref.watch(
-    extensionProvider.select((s) => s.extensions.length),
-  );
+  const extensions = 0;
   final animatedCovers = ref.watch(
     settingsProvider.select((s) => s.motionArtworkEnabled),
   );

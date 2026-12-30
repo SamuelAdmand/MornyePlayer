@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/home_pin.dart';
 import 'package:mornye/providers/album_track_sort_provider.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/providers/collection_track_sort_provider.dart';
 import 'package:mornye/providers/equalizer_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
@@ -15,9 +14,6 @@ import 'package:mornye/providers/home_pins_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/lyrics_output_offset_provider.dart';
 import 'package:mornye/providers/playlist_order_provider.dart';
-import 'package:mornye/providers/podcast_episode_sort_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
@@ -44,44 +40,17 @@ Future<
     Map<String, dynamic> audiobooks,
   })
 >
-exportListeningBackup(BackupProviderReader read) async {
-  final books = jsonDecode(
-    await read(audiobooksProvider.notifier).exportJson(),
-  );
-  return (
-    radio: await read(radioProvider.notifier).exportJson(),
-    podcasts: Map<String, dynamic>.from(
-      await read(podcastsProvider.notifier).exportJson(),
-    ),
-    audiobooks: books is Map
-        ? Map<String, dynamic>.from(books)
-        : <String, dynamic>{},
-  );
-}
+exportListeningBackup(BackupProviderReader read) async => (
+  radio: const <String, dynamic>{},
+  podcasts: const <String, dynamic>{},
+  audiobooks: const <String, dynamic>{},
+);
 
-/// Puts back what [exportListeningBackup] saved; a backup without a part
-/// leaves that part as it is. Returns whether anything was restored.
+/// Spoken features (radio, podcasts, audiobooks) are removed in Mornye Player.
 Future<bool> restoreListeningBackup(
   BackupProviderReader read,
   BackupBundle bundle,
-) async {
-  var restored = false;
-  if (bundle.radio.isNotEmpty) {
-    await read(radioProvider.notifier).restoreFromBackup(bundle.radio);
-    restored = true;
-  }
-  if (bundle.podcasts.isNotEmpty) {
-    await read(podcastsProvider.notifier).restoreFromBackup(bundle.podcasts);
-    restored = true;
-  }
-  if (bundle.audiobooks.isNotEmpty) {
-    await read(
-      audiobooksProvider.notifier,
-    ).restoreFromBackup(bundle.audiobooks);
-    restored = true;
-  }
-  return restored;
-}
+) async => false;
 
 /// The theme's entry among a backup's choices.
 const themeBackupKey = 'theme_settings';
@@ -118,7 +87,6 @@ Future<Map<String, dynamic>> exportChoicesBackup({
         CollectionTrackSorts.prefsKey,
         PlaylistOrderNotifier.prefsKey,
       ],
-      if (listening) PodcastEpisodeSorts.prefsKey,
     ])
       key: ?prefs.getString(key),
   };
@@ -201,8 +169,6 @@ Future<void> restoreChoicesBackup(
     SongTempoStore.backupKey: SongTempoStore.instance.restoreFromBackup,
     SongGainStore.backupKey: SongGainStore.instance.restoreFromBackup,
     SongBpmStore.backupKey: SongBpmStore.instance.restoreFromBackup,
-    PodcastEpisodeSorts.prefsKey: (saved) =>
-        read(podcastEpisodeSortsProvider.notifier).restoreFromBackup(saved),
   };
   for (final MapEntry(:key, value: apply) in ownFormats.entries) {
     if (bundle.choices[key] case final String saved) await apply(saved);

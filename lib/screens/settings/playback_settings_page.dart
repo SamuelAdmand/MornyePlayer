@@ -1,3 +1,4 @@
+import 'package:mornye/screens/settings/windows_dolby_setting_item.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -40,7 +41,6 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/screens/listening_statistics_screen.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/screens/settings/windows_dolby_setting_item.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/android_tv.dart';

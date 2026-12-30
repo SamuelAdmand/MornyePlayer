@@ -310,9 +310,7 @@ pub fn read_file_metadata(
     check()?;
     tags::file_metadata_extension(&path, &hint)?;
     if path.starts_with("http://") {
-        return crate::network_tags::read(&path, &hint, &check)
-            .and_then(|metadata| serde_json::to_string(&metadata).map_err(|e| e.to_string()))
-            .map_err(Into::into);
+        return Err("network storage is disabled in Mornye Player".to_owned().into());
     }
     let mut file = open_audio_file(&path)?;
     let metadata = tags::read_file_metadata(&mut file, &path, &hint, &check)?;

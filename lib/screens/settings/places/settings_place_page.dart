@@ -8,8 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/screens/link_pairing/desk/desk_pairing_route.dart';
-import 'package:mornye/screens/settings/desk/desk_device_permissions.dart';
 import 'package:mornye/screens/settings/places/place_facts.dart';
 import 'package:mornye/screens/settings/places/place_geometry.dart';
 import 'package:mornye/screens/settings/places/place_keys.dart';
@@ -32,7 +30,6 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/bar_back_button.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart';
 import 'package:mornye/widgets/desktop/desktop_top_row.dart';
-import 'package:mornye/widgets/link/desk/desk_devices_picture.dart';
 import 'package:mornye/widgets/motion/grown_page_route.dart';
 import 'package:mornye/widgets/motion/material_motion_route.dart';
 import 'package:mornye/widgets/repainting_slide_transition.dart';
@@ -735,4 +732,17 @@ class _ControlFade extends ValueNotifier<bool> {
       );
     },
   );
+}
+
+// STANDALONE-SHIM: Desktop pairing UI removed in Android-only Mornye Player.
+Future<void> openDeskPairing(BuildContext context, WidgetRef ref) async {}
+void openDeskPermissions(BuildContext context, Object? device) {}
+class DeskDevicesPicture extends StatelessWidget {
+  const DeskDevicesPicture({super.key, this.onPair, this.onPermissions, this.devices, this.connected, this.facts, this.compact = false});
+  final VoidCallback? onPair;
+  final void Function(dynamic phone)? onPermissions;
+  final Object? devices, connected, facts;
+  final bool compact;
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

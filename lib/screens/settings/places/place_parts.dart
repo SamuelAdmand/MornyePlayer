@@ -1,50 +1,27 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/lock_player_look.dart' show hasLockPlayer;
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/settings/about_page.dart';
 import 'package:mornye/screens/settings/app_settings_page.dart';
 import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/screens/settings/backup_restore_page.dart';
 import 'package:mornye/screens/settings/cache_management_page.dart';
-import 'package:mornye/screens/settings/download_settings_page.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
-import 'package:mornye/screens/settings/link_desktop_settings_page.dart';
-import 'package:mornye/screens/settings/link_settings_page.dart';
 import 'package:mornye/screens/settings/lock_player_settings_page.dart';
 import 'package:mornye/screens/settings/lyrics_settings_page.dart';
 import 'package:mornye/screens/settings/metadata_settings_page.dart';
 import 'package:mornye/screens/settings/outside_settings_page.dart';
 import 'package:mornye/screens/settings/places/settings_place.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/screens/settings/podcasts_settings_page.dart';
-import 'package:mornye/services/link/client/link_client_controller.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/settings_group.dart';
 
-/// Whether another device is paired or this device is shared.
-final settingsLinkInUseProvider = Provider.autoDispose<bool>((ref) {
-  final phone = ref.watch(linkClientSupportedProvider);
-  if (!phone && !isDesktopPlatform) return false;
-  if (ref.watch(linkDesktopHostProvider.select((host) => host.enabled))) {
-    return true;
-  }
-  return phone &&
-      ref.watch(
-        linkClientControllerProvider.select((s) => s.servers.isNotEmpty),
-      );
-});
+final settingsLinkInUseProvider = Provider.autoDispose<bool>((ref) => false);
 
 /// The parts [place] has on this device. An external player takes the parts
 /// that only shape the app's own player with it.
@@ -66,13 +43,16 @@ List<SettingsPart> settingsPlaceParts(
     for (final part in place.parts)
       if (switch (part) {
         SettingsPart.output => builtInPlayer && playbackHasOutput,
-        SettingsPart.devices => linked(),
+        SettingsPart.devices ||
+        SettingsPart.network ||
+        SettingsPart.spoken ||
+        SettingsPart.quality ||
+        SettingsPart.extensions => false,
         SettingsPart.lock => builtInPlayer && hasLockPlayer,
         SettingsPart.player ||
         SettingsPart.sound ||
         SettingsPart.upNext ||
         SettingsPart.reading ||
-        SettingsPart.spoken ||
         SettingsPart.accounts => builtInPlayer,
         _ => true,
       })
@@ -121,23 +101,15 @@ Widget settingsPartSliver(SettingsPart part) => switch (part) {
     section: LyricsSettingsSection.sources,
   ),
   SettingsPart.folders => const LibrarySettingsPage(),
-  SettingsPart.network => const NetworkStorageScreen(),
-  SettingsPart.devices =>
-    isDesktopPlatform
-        ? const LinkDesktopSettingsPage()
-        : const LinkSettingsPage(),
-  SettingsPart.spoken => const PodcastsSettingsPage(),
-  SettingsPart.quality => const DownloadSettingsPage(),
-  SettingsPart.extensions => const ExtensionsPage(),
+  SettingsPart.network => const SizedBox.shrink(),
+  SettingsPart.devices => const SizedBox.shrink(),
+  SettingsPart.spoken => const SizedBox.shrink(),
+  SettingsPart.quality => const SizedBox.shrink(),
+  SettingsPart.extensions => const SizedBox.shrink(),
   SettingsPart.files => const FilesSettingsPage(),
   SettingsPart.tags => const MetadataSettingsPage(),
   SettingsPart.storage => const CacheManagementPage(),
-  SettingsPart.general =>
-    isDesktopPlatform
-        ? const SliverMainAxisGroup(
-            slivers: [AppSettingsPage(), _ShortcutsRow()],
-          )
-        : const AppSettingsPage(),
+  SettingsPart.general => const AppSettingsPage(),
   SettingsPart.outside => const OutsideSettingsPage(),
   SettingsPart.backup => const BackupRestorePage(),
   SettingsPart.accounts => const PlaybackSettingsPage(
@@ -152,31 +124,6 @@ Widget settingsPartPage(SettingsPart part) => switch (part) {
   SettingsPart.general => const AppSettingsPage(),
   _ => settingsPartSliver(part),
 };
-
-/// The keys of a computer, a list of their own behind one row.
-class _ShortcutsRow extends StatelessWidget {
-  const _ShortcutsRow();
-
-  @override
-  Widget build(BuildContext context) => SliverToBoxAdapter(
-    child: Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: SettingsGroup(
-        connected: true,
-        children: [
-          SettingsItem(
-            icon: Icons.keyboard_outlined,
-            title: context.l10n.settingsKeyboardShortcuts,
-            subtitle: context.l10n.settingsKeyboardShortcutsSubtitle,
-            onTap: () => unawaited(
-              pushPage<void>(context, (_) => const KeyboardShortcutsPage()),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
 
 /// The rows of [catalog] by the part that has them.
 Map<SettingsPart, List<SettingsSearchEntry>> settingsPartEntries(

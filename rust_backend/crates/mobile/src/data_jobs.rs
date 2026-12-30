@@ -70,25 +70,9 @@ fn execute(
         "validate_custom_font" => crate::native_font::execute(bytes, check),
         "analyze_music_haptics" => crate::native_music_haptics::execute(request, check),
         "train_autoplay_taste" => crate::native_autoplay_taste::execute(request, check),
-        "matches_network_upload" => crate::network_tags::matches_upload(request, check),
-        "network_metadata" => {
-            let metadata = crate::network_tags::read_to_cache(
-                string(request, "url")?,
-                string(request, "display_name")?,
-                string(request, "cache_directory")?,
-                check,
-            )?;
-            let cacheable = serde_json::to_vec(&metadata)
-                .map_err(|error| error.to_string())?
-                .len()
-                <= 128 * 1024;
-            Ok(json!({"metadata": metadata, "cacheable": cacheable}))
+        "matches_network_upload" | "network_metadata" | "promote_network_cover" => {
+            Err("network storage is disabled in Mornye Player".to_owned())
         }
-        "promote_network_cover" => crate::network_tags::promote_cover(
-            string(request, "path")?,
-            string(request, "directory")?,
-            check,
-        ),
         "parse_network_listing" => crate::native_listing::execute(request, Some(bytes)),
         "parse_playlist" | "build_m3u" => {
             crate::native_playlists::execute(request, Some(bytes), check)
@@ -126,7 +110,7 @@ fn execute(
                 "features": described.map(|value| value.to_vector()),
             }))
         }
-        "recognize_song" => crate::native_recognition::execute(request, bytes, check),
+        "recognize_song" => Err("song recognition is disabled in Mornye Player".to_owned()),
         "spectral_cutoff" => {
             let width = request
                 .get("width")

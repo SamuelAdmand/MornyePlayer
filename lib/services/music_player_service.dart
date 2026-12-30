@@ -47,8 +47,6 @@ import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
     show Media3EngineDeck, Media3PlaybackDeck;
-import 'package:mornye/services/media_kit_playback_deck.dart'
-    show MediaKitFileException, MediaKitPlaybackDeck;
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/network_playback_cache.dart';
 import 'package:mornye/services/network_storage_service.dart'
@@ -58,8 +56,6 @@ import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/services/queue_dedup.dart';
 import 'package:mornye/services/sleep_fade.dart';
 import 'package:mornye/services/switching_playback_deck.dart';
-import 'package:mornye/services/windows_media_playback_deck.dart'
-    show WindowsMediaPlaybackDeck;
 import 'package:mornye/services/automix_analysis.dart';
 import 'package:mornye/services/automix_phase_lock.dart';
 import 'package:mornye/services/autoplay_personalization.dart';
@@ -1091,7 +1087,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (_reloadAfterServerDied(error)) return;
     if (_reconnectLive(error)) return;
     _sourceReady = false;
-    _playbackError = error is MediaKitFileException
+    _playbackError = false
         ? noPlayableAudioMessage
         : error;
     _userPaused = true;
@@ -1695,7 +1691,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         : switch (_activeDeck) {
             final AudioplayersPlaybackDeck deck => deck.canRaiseVolume,
             final Media3PlaybackDeck deck => deck.canRaiseVolume,
-            WindowsMediaPlaybackDeck() => false,
+            Object() => false,
             _ => true,
           }
         ? PlaybackGainSupport.full
@@ -2129,7 +2125,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         _normalizationVolume,
         player.maximumAppliedGain,
       ),
-      WindowsMediaPlaybackDeck() => min(_normalizationVolume, 1.0),
+      Object() => min(_normalizationVolume, 1.0),
       _ => _normalizationVolume,
     };
     // Where the output cannot raise the song as asked, the gain falls short.
@@ -2151,7 +2147,6 @@ class MusicPlayerHandler extends BaseAudioHandler
           switch (player) {
             AudioplayersPlaybackDeck() => player.appliesEqualizer,
             Media3PlaybackDeck() => equalizerApplied(player.playerId),
-            MediaKitPlaybackDeck() => equalizerApplied(player.playerId),
             _ => false,
           },
       castDevice: _cast.active ? _cast.output?.deviceName ?? '' : null,

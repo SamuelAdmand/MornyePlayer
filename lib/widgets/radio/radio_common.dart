@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -502,16 +501,8 @@ class RadioSectionHeading extends StatelessWidget {
 }
 
 /// Why the directory could not answer, in the listener's words.
-String radioDirectoryErrorText(BuildContext context, Object? error) {
-  final l10n = context.l10n;
-  final failure = error is RadioDirectoryException ? error.failure : null;
-  return switch (failure) {
-    RadioDirectoryFailure.offline => l10n.radioErrorOffline,
-    RadioDirectoryFailure.timeout => l10n.radioErrorTimeout,
-    RadioDirectoryFailure.badAnswer => l10n.radioErrorBadAnswer,
-    RadioDirectoryFailure.server || null => l10n.radioErrorServer,
-  };
-}
+String radioDirectoryErrorText(BuildContext context, Object? error) =>
+    context.l10n.radioErrorServer;
 
 /// A failed directory answer with Try again: the [EmptyState] of a page,
 /// or with [compact] a short block inside a section.
@@ -534,10 +525,7 @@ class RadioDirectoryErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final offline =
-        error is RadioDirectoryException &&
-        (error as RadioDirectoryException).failure ==
-            RadioDirectoryFailure.offline;
+    const offline = false;
     final retry = ExpressiveButton(
       text: compact,
       tonal: !compact,

@@ -6,12 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/screens/radio_tab.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/notification_link.dart';
@@ -99,9 +95,7 @@ Future<bool> openNotificationLink(
     if (plays && await _playFromNotice(container, link)) return true;
     if (link.button == NoticeButton.retry.name &&
         link.page == NotificationPage.downloads) {
-      unawaited(
-        container.read(downloadQueueProvider.notifier).retryAllFailed(),
-      );
+      container.read(downloadQueueProvider.notifier).retryAllFailed();
     }
     if (link.button == NoticeButton.download.name) {
       await _downloadEpisode(container, link);
@@ -119,15 +113,7 @@ Future<bool> openNotificationLink(
             (_) => const Scaffold(body: QueueTab(librarySection: 'downloads')),
           );
     case NotificationPage.episodes:
-      radioTabPage.value = RadioTabPage.podcasts;
-      final feedUrl = link.feedUrl;
-      return openPageOverTab(
-        ShellTab.radio,
-        (_) => feedUrl == null
-            ? const PodcastLatestScreen()
-            : PodcastShowScreen(feedUrl: feedUrl),
-        patience: patience,
-      );
+      return false;
   }
 }
 
@@ -137,14 +123,7 @@ Future<bool> _playFromNotice(
   ProviderContainer container,
   NotificationLink link,
 ) async {
-  if (link.page == NotificationPage.episodes) {
-    final found = await _episodeOf(container, link);
-    if (found == null) return false;
-    await container
-        .read(podcastActionsProvider)
-        .playEpisode(found.episode, found.show);
-    return true;
-  }
+  if (link.page == NotificationPage.episodes) return false;
   if (link.count <= 0) return false;
   final songs = await _newestSongs(
     container,
@@ -173,50 +152,9 @@ Future<List<UnifiedLibraryItem>> _newestSongs(
   return [for (final row in rows) ?UnifiedLibraryItem.fromQueueRow(row)];
 }
 
-Future<({PodcastEpisode episode, PodcastShow show})?> _episodeOf(
-  ProviderContainer container,
-  NotificationLink link,
-) async {
-  final (id, feedUrl) = (link.episode, link.feedUrl);
-  if (id == null || feedUrl == null) return null;
-  final repository = container.read(podcastRepositoryProvider);
-  final show = await repository.followedShowFor(feedUrl);
-  final episode = await repository.findEpisode(id);
-  if (show == null || episode == null) return null;
-  return (episode: episode, show: show);
-}
+Future<Object?> _episodeOf(ProviderContainer container, NotificationLink link) async => null;
 
-Future<void> _downloadEpisode(
-  ProviderContainer container,
-  NotificationLink link,
-) async {
-  if (await _episodeOf(container, link) case (:final episode, show: _)) {
-    await container.read(podcastActionsProvider).download(episode);
-  }
-}
+Future<void> _downloadEpisode(ProviderContainer container, NotificationLink link) async {}
 
 /// Shows the new version, and goes on with it for a button.
-Future<bool> _openUpdate(NotificationLink link, Duration patience) async {
-  if (link.button == NoticeButton.install.name &&
-      await installReadyUpdate(link.version)) {
-    return true;
-  }
-  final context = await _shellContext(patience);
-  if (context == null || !context.mounted) return false;
-  final container = ProviderScope.containerOf(context, listen: false);
-  final update = await UpdateChecker().checkForUpdate(
-    channel: container.read(settingsProvider).updateChannel,
-  );
-  if (update == null || !context.mounted) return false;
-  unawaited(
-    showUpdateDialog(
-      context,
-      updateInfo: update,
-      forced: update.releasesBehind >= UpdateChecker.forceUpdateThreshold,
-      startNow: link.button.isNotEmpty,
-      onDisableUpdates: () =>
-          container.read(settingsProvider.notifier).setCheckForUpdates(false),
-    ),
-  );
-  return true;
-}
+Future<bool> _openUpdate(NotificationLink link, Duration patience) async => false;

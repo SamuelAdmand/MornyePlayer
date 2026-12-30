@@ -1,17 +1,15 @@
+import 'package:mornye/providers/album_related_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/album_related_provider.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/track_provider.dart' show ArtistAlbum;
 import 'package:mornye/routes/card_entrance.dart';
 import 'package:mornye/routes/mornye_zoom_route.dart';
 import 'package:mornye/screens/downloaded_album_screen.dart';
-import 'package:mornye/screens/extension_collection_screens.dart'
-    show ExtensionAlbumScreen;
 import 'package:mornye/screens/library_artist_screen.dart';
 import 'package:mornye/screens/library_mix_screen.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
@@ -163,14 +161,7 @@ class CatalogAlbumRelatedShelves extends ConsumerWidget {
   ) {
     pushCardPage<void>(
       context,
-      (_) => ExtensionAlbumScreen(
-        extensionId: album.providerId ?? fallbackProvider,
-        albumId: album.id,
-        albumName: album.name,
-        coverUrl: album.coverUrl,
-        initialAlbumType: album.albumType,
-        initialTotalTracks: album.totalTracks,
-      ),
+      (_) => const SizedBox.shrink(),
     );
   }
 }

@@ -1,250 +1,175 @@
+// STANDALONE-SHIM: Spoken (podcasts/audiobooks/radio) & online new-releases
+// shelves are removed in Mornye Player.
 part of 'home_tab.dart';
 
-/// Covers a spoken or station shelf shows at most.
-const _homeSpokenShelfLimit = 20;
+const int _homeSpokenShelfLimit = 0;
 
-/// An episode or a book that was started and not finished.
-@immutable
+enum RadioTabPage { radio, stations, podcasts, audiobooks }
+
+IconData radioTabPageIcon(RadioTabPage page, {bool mornye = false}) =>
+    Icons.music_note_outlined;
+
 class _HomeSpokenItem {
-  const _HomeSpokenItem.episode(PodcastEpisodeView this.episode) : book = null;
-
-  const _HomeSpokenItem.book(
-    ({Audiobook book, AudiobookProgress progress}) this.book,
-  ) : episode = null;
-
-  final PodcastEpisodeView? episode;
-  final ({Audiobook book, AudiobookProgress progress})? book;
-
-  DateTime get updatedAt =>
-      episode?.progress?.updatedAt ?? book?.progress.updatedAt ?? DateTime(0);
-
-  double get fraction =>
-      episode?.progress?.fraction ?? book?.progress.fraction ?? 0;
-
-  Duration get remaining =>
-      episode?.progress?.remaining ?? book?.progress.remaining ?? Duration.zero;
+  const _HomeSpokenItem();
+  String get id => '';
+  String get title => '';
+  String get subtitle => '';
+  String? get artworkUrl => null;
+  int get remainingMs => 0;
+  Duration get remaining => Duration.zero;
+  double get fraction => 0;
+  bool get isEpisode => false;
+  bool get isBook => false;
+  dynamic get episode => null;
+  dynamic get book => null;
 }
 
-/// Episodes and books started and not finished, the one heard last first.
-final _homeSpokenContinueProvider =
-    FutureProvider.autoDispose<List<_HomeSpokenItem>>((ref) async {
-      final episodes = await ref.watch(podcastInProgressProvider.future);
-      final books = await ref.watch(audiobooksInProgressProvider.future);
-      final items = [
-        for (final episode in episodes) _HomeSpokenItem.episode(episode),
-        for (final book in books) _HomeSpokenItem.book(book),
-      ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-      return items.take(_homeSpokenShelfLimit).toList();
-    });
-
-/// "12 min left" and the like, for [remaining] of a spoken item.
-String _homeTimeLeft(AppLocalizations l10n, Duration remaining) {
-  final minutes = remaining.inMinutes;
-  final String time;
-  if (minutes < 1) {
-    time = l10n.spokenSeconds(remaining.inSeconds);
-  } else if (minutes < 60) {
-    time = l10n.listeningStatsMinutes(minutes);
-  } else {
-    final (hours, rest) = (remaining.inHours, minutes % 60);
-    time = rest == 0
-        ? l10n.profileHours('$hours')
-        : l10n.podcastHoursMinutes(hours, rest);
-  }
-  return l10n.spokenTimeLeft(time);
+class PodcastEpisodeView {
+  const PodcastEpisodeView();
+  String get id => '';
+  String get title => '';
+  String get showTitle => '';
+  String? get artworkUrl => null;
+  int get durationMs => 0;
+  dynamic get episode => null;
+  dynamic get show => null;
 }
 
-/// The cover of a spoken item or station: [art] when it loads, else
-/// [icon] on the placeholder fill.
-class _HomeSpokenCover extends StatelessWidget {
-  const _HomeSpokenCover({
-    required this.art,
-    required this.icon,
-    required this.size,
-  });
+class RadioStation {
+  const RadioStation();
+  String get id => '';
+  String get name => '';
+  String? get favicon => null;
+  String? get artUrl => null;
+  String get country => '';
+  List<String> get tags => const [];
+}
 
-  final String? art;
-  final IconData icon;
-  final double size;
+class _RadioShimState {
+  const _RadioShimState();
+  List<RadioStation> get stations => const [];
+  List<RadioStation> get favorites => const [];
+  List<RadioStation> get recent => const [];
+  bool get isLoading => false;
+}
 
+class _NewReleaseShim {
+  const _NewReleaseShim();
+  String get id => '';
+  String get name => '';
+  String get title => '';
+  String get artistName => '';
+  String get artist => '';
+  String get artistId => '';
+  String get albumType => 'album';
+  String? get coverUrl => null;
+  String? get releaseDate => null;
+  String get providerId => '';
+  int get totalTracks => 0;
+}
+
+final _homeSpokenContinueProvider = Provider<AsyncValue<List<_HomeSpokenItem>>>(
+  (ref) => const AsyncValue.data([]),
+);
+
+final podcastLatestProvider = Provider<AsyncValue<List<PodcastEpisodeView>>>(
+  (ref) => const AsyncValue.data([]),
+);
+
+class _RadioShimNotifier extends Notifier<_RadioShimState> {
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final art = this.art;
-    if (art == null || art.isEmpty) {
-      return ColoredBox(
-        color: colorScheme.surfaceContainerHighest,
-        child: Center(
-          child: AppIcon(icon, size: 32, color: colorScheme.onSurfaceVariant),
-        ),
-      );
-    }
-    return PlayerArtwork(
-      artUri: art,
-      colorScheme: colorScheme,
-      cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
-      iconSize: 32,
-    );
-  }
+  _RadioShimState build() => const _RadioShimState();
+  Future<void> play(Object? station, {Object? among}) async {}
+  Future<void> toggleFavorite(Object station) async {}
+  Future<void> removeRecent(Object station) async {}
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
-/// Pick up where you left off: a cover per item with how far it got, and
-/// the time left under the title. A tap resumes it.
-class _HomeSpokenContinueShelf extends ConsumerWidget {
-  const _HomeSpokenContinueShelf({required this.items, required this.inset});
+final radioProvider = NotifierProvider<_RadioShimNotifier, _RadioShimState>(
+  _RadioShimNotifier.new,
+);
 
-  final List<_HomeSpokenItem> items;
-  final double inset;
+final homeNewReleasesProvider = Provider<AsyncValue<List<_NewReleaseShim>>>(
+  (ref) => const AsyncValue.data([]),
+);
 
+const int homeReleaseDays = 0;
+
+final radioStationPlaybackProvider = Provider.family<Object?, Object?>((ref, station) => null);
+
+List<String> radioStationGenres(RadioStation station) => const [];
+String _homeTimeLeft(Object l10n, Duration remaining) => '';
+Future<void> playEpisode(WidgetRef ref, dynamic ep, [dynamic show]) async {}
+Future<void> playBook(WidgetRef ref, dynamic book, [dynamic extra]) async {}
+Future<void> showPodcastEpisodeMenu(
+  BuildContext context,
+  WidgetRef ref,
+  dynamic ep, {
+  Object? position,
+}) async {}
+Future<void> showAudiobookMenu(
+  BuildContext context,
+  WidgetRef ref,
+  dynamic book, [
+  Object? position,
+]) async {}
+Future<void> showRadioStationMenu(
+  BuildContext context,
+  WidgetRef ref,
+  dynamic st, {
+  Object? position,
+}) async {}
+
+Widget _HomeSpokenCover({
+  Object? item,
+  Object? art,
+  IconData? icon,
+  double size = 56,
+}) => const SizedBox.shrink();
+
+Widget _HomeSpokenContinueShelf({
+  Object? items,
+  Object? inset,
+  Object? onSeeAll,
+  Object? header,
+}) => const SizedBox.shrink();
+
+Widget _HomeNewEpisodesShelf({
+  Object? episodes,
+  Object? inset,
+  Object? onSeeAll,
+  Object? header,
+}) => const SizedBox.shrink();
+
+Widget _HomeStationsShelf({
+  Object? stations,
+  Object? inset,
+  Object? onSeeAll,
+  Object? header,
+}) => const SizedBox.shrink();
+
+class PodcastsScreen extends StatelessWidget {
+  const PodcastsScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final mornye = context.isMornye;
-    return _HomeShelfSize(
-      inset: inset,
-      builder: (context, coverSize) => _HomeShelf(
-        inset: inset,
-        coverSize: coverSize,
-        itemCount: items.length,
-        itemBuilder: (context, index) {
-          final item = items[index];
-          final episode = item.episode;
-          final book = item.book?.book;
-          final title = episode?.episode.title ?? book!.title;
-          final timeLeft = _homeTimeLeft(l10n, item.remaining);
-          final cover = Stack(
-            fit: StackFit.expand,
-            children: [
-              _HomeSpokenCover(
-                art: episode != null
-                    ? episode.episode.imageUrl ?? episode.show.imageUrl
-                    : book!.coverPath,
-                icon: radioTabPageIcon(
-                  episode != null
-                      ? RadioTabPage.podcasts
-                      : RadioTabPage.audiobooks,
-                  mornye: mornye,
-                ),
-                size: coverSize,
-              ),
-              PositionedDirectional(
-                start: 8,
-                end: 8,
-                bottom: 8,
-                // On a computer a thin white track, as artwork overlays are.
-                child: _homeMornyeDesktop(context)
-                    ? AppProgressIndicator.linear(
-                        value: item.fraction,
-                        minHeight: 3,
-                        borderRadius: BorderRadius.circular(1.5),
-                        wavy: false,
-                        color: Colors.white,
-                        trackColor: Colors.black.withValues(alpha: 0.35),
-                      )
-                    : AppProgressIndicator.linear(
-                        value: item.fraction,
-                        minHeight: 4,
-                        borderRadius: BorderRadius.circular(2),
-                        wavy: false,
-                      ),
-              ),
-            ],
-          );
-          return _HomeShelfTile(
-            size: coverSize,
-            title: title,
-            subtitle: timeLeft,
-            semanticLabel: '$title, $timeLeft',
-            cover: cover,
-            onTap: () {
-              if (episode != null) {
-                playEpisode(ref, episode.episode, episode.show);
-              } else {
-                playBook(ref, book!);
-              }
-            },
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// The newest episodes of the followed shows. A tap plays one.
-class _HomeNewEpisodesShelf extends ConsumerWidget {
-  const _HomeNewEpisodesShelf({required this.episodes, required this.inset});
-
-  final List<PodcastEpisodeView> episodes;
-  final double inset;
-
+class RadioScreen extends StatelessWidget {
+  const RadioScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mornye = context.isMornye;
-    return _HomeShelfSize(
-      inset: inset,
-      builder: (context, coverSize) => _HomeShelf(
-        inset: inset,
-        coverSize: coverSize,
-        itemCount: episodes.length,
-        itemBuilder: (context, index) {
-          final view = episodes[index];
-          return _HomeShelfTile(
-            size: coverSize,
-            title: view.episode.title,
-            subtitle: view.show.title,
-            semanticLabel: '${view.episode.title}, ${view.show.title}',
-            cover: _HomeSpokenCover(
-              art: view.episode.imageUrl ?? view.show.imageUrl,
-              icon: radioTabPageIcon(RadioTabPage.podcasts, mornye: mornye),
-              size: coverSize,
-            ),
-            onTap: () => playEpisode(ref, view.episode, view.show),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// The favorite stations. A tap plays one, with the favorites as the queue
-/// so Next and Previous change station.
-class _HomeStationsShelf extends ConsumerWidget {
-  const _HomeStationsShelf({required this.stations, required this.inset});
-
-  final List<RadioStation> stations;
-  final double inset;
-
+class WeeklyReleasesScreen extends StatelessWidget {
+  const WeeklyReleasesScreen({super.key, this.days, this.initialReleases});
+  final int? days;
+  final Object? initialReleases;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mornye = context.isMornye;
-    final label = context.l10n.libraryLiveRadio;
-    return _HomeShelfSize(
-      inset: inset,
-      builder: (context, coverSize) => _HomeShelf(
-        inset: inset,
-        coverSize: coverSize,
-        itemCount: stations.length,
-        itemBuilder: (context, index) {
-          final station = stations[index];
-          final about = station.country.isNotEmpty
-              ? station.country
-              : radioStationGenres(station).firstOrNull ?? '';
-          final subtitle = about.isEmpty ? label : about;
-          return _HomeShelfTile(
-            size: coverSize,
-            title: station.name,
-            subtitle: subtitle,
-            semanticLabel: '${station.name}, $label',
-            cover: _HomeSpokenCover(
-              art: station.artUrl,
-              icon: radioTabPageIcon(RadioTabPage.stations, mornye: mornye),
-              size: coverSize,
-            ),
-            onTap: () =>
-                ref.read(radioProvider.notifier).play(station, among: stations),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+class NetworkStorageScreen extends StatelessWidget {
+  const NetworkStorageScreen({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

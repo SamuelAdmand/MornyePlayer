@@ -14,16 +14,7 @@ import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/app_orientation.dart';
 import 'package:mornye/services/app_status_bar.dart';
-import 'package:mornye/services/desktop_holiday_icon.dart';
 import 'package:mornye/services/frame_boost.dart';
-import 'package:mornye/services/link/client/link_client_controller.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
-import 'package:mornye/services/link/features/link_phone_features.dart';
-import 'package:mornye/services/link/link_source_presence.dart';
-import 'package:mornye/services/link/sync/link_app_settings_sync.dart';
-import 'package:mornye/services/link/sync/link_profile_sync.dart';
-import 'package:mornye/services/link/sync/link_sound_sync_runner.dart';
-import 'package:mornye/services/link/sync/link_sync_runner.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_scroll_physics.dart';
 import 'package:mornye/theme/dynamic_color_wrapper.dart';
@@ -37,20 +28,7 @@ import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/android_keyboard_lifecycle.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/computer_scrollbar.dart';
-import 'package:mornye/widgets/desktop/desktop_idle_page.dart';
-import 'package:mornye/widgets/desktop/desktop_top_row.dart'
-    show DesktopScrollbarRoom;
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show desktopOwnTitleBarPlatform, desktopSoftwareRendering;
-import 'package:mornye/widgets/desktop/desktop_shortcuts.dart';
-import 'package:mornye/widgets/desktop/desktop_tray.dart';
-import 'package:mornye/widgets/desktop/keyboard_focus_ring.dart';
-import 'package:mornye/widgets/desktop/library_drop_target.dart';
 import 'package:mornye/widgets/holiday_snow.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
-import 'package:mornye/widgets/link/link_pair_request_dialog.dart';
-import 'package:mornye/widgets/link/link_refusal_notices.dart';
 import 'package:mornye/widgets/lyrics_accessibility.dart';
 import 'package:mornye/widgets/mornye_glass_preparation.dart';
 import 'package:mornye/widgets/opening/app_opening.dart';
@@ -162,12 +140,7 @@ class _VerticalScrollbarBehavior extends MaterialScrollBehavior {
     if (axisDirectionToAxis(details.direction) == Axis.horizontal) {
       return child;
     }
-    Widget scrollbar(BuildContext context, Widget child) => isDesktopPlatform
-        ? ComputerScrollbar(controller: details.controller, child: child)
-        : super.buildScrollbar(context, child, details);
-    return desktopOwnTitleBarPlatform
-        ? DesktopScrollbarRoom(scrollbar: scrollbar, child: child)
-        : scrollbar(context, child);
+    return super.buildScrollbar(context, child, details);
   }
 }
 
@@ -272,11 +245,7 @@ Widget buildAppContent(
 }) {
   Widget appContent = ThemeReveal(
     child: AppScaffoldMessenger(
-      child: PlaybackFeedback(
-        child: DesktopLibraryDropTarget(
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ),
+      child: PlaybackFeedback(child: child ?? const SizedBox.shrink()),
     ),
   );
   if (!isDesktopPlatform) {
@@ -288,17 +257,6 @@ Widget buildAppContent(
   // flights on the root Navigator.
   if (!heroAnimationsEnabled) {
     appContent = HeroControllerScope.none(child: appContent);
-  }
-  // Above the root navigator, so shortcuts and the macOS menu bar also reach
-  // Now Playing, dialogs and pushed pages. It stays outside every conditional
-  // wrapper: remounting it would mount a second macOS menu bar before the
-  // first is gone.
-  if (isDesktopPlatform) {
-    appContent = DesktopIdlePage(
-      child: DesktopTray(
-        child: KeyboardFocusRing(child: DesktopShortcuts(child: appContent)),
-      ),
-    );
   }
   if (isAndroidTv) {
     appContent = ColoredBox(
@@ -312,17 +270,7 @@ Widget buildAppContent(
   return _AppMaterialMotion(child: _AppMediaQuery(child: appContent));
 }
 
-// The Linux runner can answer after the first frame. Watch only the renderer
-// here, above the window scope, so title bar changes leave the app alone.
-final _motionCeiling = Provider<MaterialMotionTier>((ref) {
-  final renderer = desktopSoftwareRendering;
-  if (renderer != null) {
-    renderer.addListener(ref.invalidateSelf);
-    ref.onDispose(() => renderer.removeListener(ref.invalidateSelf));
-    if (renderer.value) return MaterialMotionTier.low;
-  }
-  return ref.watch(materialMotionTierProvider);
-});
+final _motionCeiling = Provider<MaterialMotionTier>((ref) => ref.watch(materialMotionTierProvider));
 
 /// Keep the same wrapper when switching styles or moving a window. Rebuilding
 /// the budget must not remount a navigator, menu bar or active drag.
@@ -386,21 +334,6 @@ class _AppMediaQuery extends ConsumerWidget {
   }
 }
 
-/// A live subscription for each paired computer, independent of the player.
-/// Forgetting one drops only its subscriptions and their timers.
-final _linkPairedSyncProvider = Provider<void>((ref) {
-  final servers = ref.watch(
-    linkClientControllerProvider.select((state) => state.servers),
-  );
-  for (final server in servers) {
-    final id = server.serverId;
-    ref.listen(linkSyncRunnerForServerProvider(id), (_, _) {});
-    ref.listen(linkSoundSyncRunnerForServerProvider(id), (_, _) {});
-    ref.listen(linkProfileSyncRunnerForServerProvider(id), (_, _) {});
-    ref.listen(linkAppSettingsSyncRunnerForServerProvider(id), (_, _) {});
-  }
-});
-
 class MornyeApp extends ConsumerWidget {
   final bool disableOverscrollEffects;
 
@@ -412,9 +345,6 @@ class MornyeApp extends ConsumerWidget {
     ref.listen(equalizerProvider, (_, _) {});
     // The launcher icon follows the app's color when asked to.
     if (AppIconService.platformOffers) ref.listen(appIconProvider, (_, _) {});
-    if (desktopHolidayIconOffered) {
-      ref.listen(desktopHolidayIconProvider, (_, _) {});
-    }
     // The status bar follows its setting from the first frame on.
     AppStatusBar.setAlwaysHidden(ref.read(settingsProvider).hideStatusBar);
     ref.listen(
@@ -426,23 +356,6 @@ class MornyeApp extends ConsumerWidget {
       settingsProvider.select((s) => s.performanceMode),
       (_, on) => setFrameBoostWanted(on),
     );
-    // On phones, keeps the link to a paired computer, its sync and the
-    // remote control features running.
-    if (ref.read(linkClientSupportedProvider)) {
-      ref.listen(_linkPairedSyncProvider, (_, _) {});
-      ref.listen(linkPhoneFeaturesProvider, (_, _) {});
-      ref.listen(linkTransferOfferNoticesProvider, (_, _) {});
-      // Hides a computer's songs while it is not connected.
-      ref.listen(linkSourcePresenceProvider, (_, _) {});
-      // Shares this phone with other phones when the owner turned it on.
-      if (!isDesktopPlatform) ref.listen(linkDesktopHostProvider, (_, _) {});
-    }
-    // On computers, asks the owner about phones that pair without a PIN and
-    // says what a phone did not allow.
-    if (isDesktopPlatform) {
-      ref.listen(linkPairRequestNoticesProvider, (_, _) {});
-      ref.listen(linkRefusalNoticesProvider, (_, _) {});
-    }
     final router = ref.watch(_routerProvider);
     final localeString = ref.watch(settingsProvider.select((s) => s.locale));
     final heroAnimationsEnabled = ref.watch(

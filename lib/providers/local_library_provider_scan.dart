@@ -64,13 +64,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     );
     _networkScanner = scanner;
     try {
-      return await scanner.scan(
-        source,
-        forceFullScan: forceFullScan,
-        checkpoint: checkpoint,
-        onProgress: onProgress,
-        onOutput: onOutput,
-      );
+      throw UnsupportedError('Network storage is disabled in Mornye Player');
     } finally {
       if (identical(_networkScanner, scanner)) _networkScanner = null;
     }

@@ -35,9 +35,6 @@ import 'package:mornye/services/lyrics_romanization.dart';
 import 'package:mornye/services/media3_playback_deck.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_kit_playback_deck.dart';
-import 'package:mornye/services/windows_media_playback_deck.dart';
-import 'package:mornye/services/windows_dolby_loudness.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/media_session_art_cache.dart';
@@ -281,23 +278,6 @@ class PlaybackDependencies {
   // (hog mode). Android moves ordinary sources to media3 while its beta
   // engine is on.
   static PlaybackDeck _createDeck(String playerId) {
-    if (!kMornyeMobileBuild &&
-        playbackEngine == PlaybackEngine.mediaKit &&
-        MediaKitPlaybackDeck.isAvailable) {
-      final mpv = MediaKitPlaybackDeck(playerId: playerId);
-      if (defaultTargetPlatform != TargetPlatform.windows) return mpv;
-      // Both engines follow the default output; a change tells libmpv to
-      // try exclusive mode on the new device.
-      watchWindowsOutputDevice();
-      watchWindowsDolbyLoudness();
-      return WindowsDolbyEngineDeck(
-        mpv: mpv,
-        createWindowsMedia: () => WindowsMediaPlaybackDeck(
-          playerId: '$playerId-dolby-${_windowsMediaDecks++}',
-          beforeOutput: () => mpv.outputClosed(),
-        ),
-      );
-    }
     final shared = AudioplayersPlaybackDeck(playerId: playerId);
     if (!isDesktopPlatform && defaultTargetPlatform == TargetPlatform.android) {
       return Media3EngineDeck(
@@ -306,14 +286,7 @@ class PlaybackDependencies {
             Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
       );
     }
-    if (!isDesktopPlatform || defaultTargetPlatform != TargetPlatform.macOS) {
-      return shared;
-    }
-    return ExclusiveOutputDeck(
-      shared: shared,
-      createExclusive: () => MediaKitPlaybackDeck(playerId: playerId),
-      exclusiveAvailable: () => MediaKitPlaybackDeck.isAvailable,
-    );
+    return shared;
   }
 
   static PlaybackDeck _createCastDeck(
@@ -337,8 +310,8 @@ class PlaybackDependencies {
   );
   static SongAnalysis _createSongAnalysis(LibraryDatabase library) =>
       SongAnalysis(library: library);
-  static Future<Map<String, dynamic>> _readNetworkMetadata(String source) =>
-      NetworkMetadataService.instance.read(source);
+  static Future<Map<String, dynamic>> _readNetworkMetadata(String source) async =>
+      (await NetworkMetadataService.instance.readNullable(source)) ?? const {};
   static Future<String> _resolveNetworkSource(String source) =>
       NetworkStorageService.instance.resolve(source, playback: true);
   static Future<String?> _offlineCopy(String source) async {
@@ -349,8 +322,7 @@ class PlaybackDependencies {
 
   static NetworkPlaybackCache? _networkCache() => NetworkPlaybackCache.instance;
 
-  static Future<bool> _networkSourceReachable(String source) =>
-      NetworkStorageService.instance.reachable(source);
+  static Future<bool> _networkSourceReachable(String source) async => false;
   static Future<String?> _recoverMissingFile(String path) async {
     final sources = NetworkStorageService.instance.virtualSources;
     return sources is NetworkLocalCopies ? sources.recover(path) : null;
@@ -661,9 +633,6 @@ class MusicPlayerRuntime {
         !settings.autoMix &&
         dependencies.isAndroid;
     playbackSpatialAudio.value = settings.spatialAudio;
-    // Windows decks read it as each song loads.
-    playbackWindowsDolbyEngine.value = settings.windowsDolbyEngine;
-    playbackWindowsDolbyLoudness.value = settings.windowsDolbyLoudness;
     playbackSpeed.value = _speedFor(settings);
     playbackPitch.value = _pitchFor(settings);
     configureLockScreenLyrics(

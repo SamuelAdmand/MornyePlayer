@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mornye/services/cover_store.dart';
-import 'package:mornye/services/link/sync/link_history_sync_schema.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/logger.dart';
@@ -321,7 +320,6 @@ class ListeningStatisticsStore {
       )
     ''');
     await _ensureIndexes(db);
-    await createLinkHistorySyncSchema(db);
   }
 
   static Future<void> _onOpen(Database db) => _ensureIndexes(db);
@@ -332,7 +330,6 @@ class ListeningStatisticsStore {
   );
 
   static Future<void> _upgrade(Database db, int oldVersion, int _) async {
-    if (oldVersion < 2) await createLinkHistorySyncSchema(db);
   }
 
   /// Opens [path] with the statistics schema through [factory], for host
@@ -395,7 +392,7 @@ class ListeningStatisticsStore {
   ) async => restoreListeningBackup(await _open(), tables);
 }
 
-const _backupTables = ['listening', listeningSyncTable];
+const _backupTables = ['listening'];
 
 /// The tables [restoreListeningBackup] puts back, by name.
 Future<Map<String, List<Map<String, Object?>>>> readListeningBackup(
@@ -412,9 +409,6 @@ Future<void> restoreListeningBackup(
   Database db,
   Map<String, List<Map<String, Object?>>> tables,
 ) => db.transaction((transaction) async {
-  await transaction.rawUpdate(
-    'UPDATE $listeningSyncStateTable SET applying = 1 WHERE id = 1',
-  );
   for (final table in _backupTables) {
     await sqlite.replaceRowsFromBackup(
       transaction,
@@ -422,11 +416,6 @@ Future<void> restoreListeningBackup(
       tables[table] ?? const [],
     );
   }
-  await transaction.rawUpdate(
-    'UPDATE $listeningSyncStateTable SET applying = 0, '
-    'seq = MAX(seq, COALESCE((SELECT MAX(seq) FROM $listeningSyncTable), 0)) '
-    'WHERE id = 1',
-  );
 });
 
 /// Adds [deltas] to the per-day totals in one transaction.

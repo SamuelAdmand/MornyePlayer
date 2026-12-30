@@ -8,7 +8,6 @@ import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/desktop_push_button.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/track_list_table.dart';
@@ -57,7 +56,6 @@ import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/playing_playlist_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/wishlist_owned_provider.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/cover_art_utils.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
@@ -84,8 +82,6 @@ import 'package:mornye/screens/track_metadata_screen.dart';
 import 'package:mornye/widgets/selection_action_button.dart';
 import 'package:mornye/widgets/destructive_selection_button.dart';
 import 'package:mornye/widgets/in_library_badge.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
-import 'package:mornye/widgets/link/link_keep_actions.dart';
 import 'package:mornye/widgets/network_offline_actions.dart';
 import 'package:mornye/widgets/device_transfer_sheet.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
@@ -449,7 +445,6 @@ class _LibraryTracksFolderScreenState
           libraryCollectionsProvider.select((state) => state.wishlist),
         );
         // More reads it when it opens; nothing on the page shows it.
-        ref.listen(wishlistOwnedKeysProvider, (_, _) {});
         break;
       case LibraryTracksFolderMode.loved:
         playlist = null;
@@ -1049,12 +1044,6 @@ class _LibraryTracksFolderScreenState
         ),
       ],
       if (widget.mode != LibraryTracksFolderMode.wishlist)
-        desktopLinkTransferTrackActions(
-          context,
-          ref,
-          request.tracks,
-          onDone: exitSelectionMode,
-        ),
       [
         ContextMenuAction(
           icon: Icons.remove_circle_outline,
@@ -1331,7 +1320,7 @@ class _LibraryTracksFolderScreenState
     final linkTransfers =
         widget.mode != LibraryTracksFolderMode.wishlist &&
         entries.isNotEmpty &&
-        watchDesktopLinkPhones(ref);
+        false;
     final moreMenu =
         !isSelectionMode &&
             !_editingOrder &&
@@ -1581,8 +1570,7 @@ class _LibraryTracksFolderScreenState
         ),
       ),
       meta: count > 0
-          ? LinkKeptMetaRow(
-              collection: _keptCollection(playlist),
+          ? HeaderMetaRow(
               items: [
                 HeaderMetaItem(
                   context.l10n.tracksCount(count),
@@ -1791,10 +1779,10 @@ class _LibraryTracksFolderScreenState
   String? _keptCollection(UserPlaylistCollection? playlist) {
     switch (widget.mode) {
       case LibraryTracksFolderMode.loved:
-        return linkKeptLoved;
+        return null;
       case LibraryTracksFolderMode.playlist:
         final id = widget.playlistId ?? playlist?.id;
-        return id == null || id.isEmpty ? null : linkKeptPlaylist(id);
+        return null;
       case LibraryTracksFolderMode.wishlist:
         return null;
     }
@@ -1811,14 +1799,14 @@ class _LibraryTracksFolderScreenState
     final hasCustomCover = playlist?.coverImagePath?.isNotEmpty ?? false;
     final tracks = [for (final entry in entries) entry.track];
     final owned = widget.mode == LibraryTracksFolderMode.wishlist
-        ? ref.read(wishlistOwnedKeysProvider).value ?? const <String>{}
+        ? const <String>{}
         : const <String>{};
     return [
       if (entries.isNotEmpty)
         trackListQueueActions(context, ref, () async => tracks),
       [
         if (entries.isNotEmpty) ...[
-          networkOfflineTracksAction(context, ref, tracks),
+          ?networkOfflineTracksAction(context, ref, tracks),
           ?collectionDeviceTransferAction(
             context,
             ref,
@@ -1835,11 +1823,7 @@ class _LibraryTracksFolderScreenState
             onSelected: () => _exportAsM3u8(context, title, _savedEntries),
           ),
         ],
-        if (isPlaylistMode) ?linkTrackTransferAction(context, ref, tracks),
-        if (_keptCollection(playlist) case final collection?)
-          ?linkKeepAction(context, ref, collection),
       ],
-      if (linkTransfers) desktopLinkTransferTrackActions(context, ref, tracks),
       [
         // Never while Find narrows the list.
         if (entries.length > 1 && !_find.active)

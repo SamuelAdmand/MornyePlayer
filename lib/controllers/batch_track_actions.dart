@@ -533,7 +533,7 @@ Future<LibraryTrackConversionResult> convertLibraryTrack({
       required String relativeDir,
       required String originalFileName,
     }) async {
-      final published = await ConversionLibraryService.publishSafConversion(
+      final dynamic published = await ConversionLibraryService.publishSafConversion(
         treeUri: treeUri,
         relativeDir: relativeDir,
         originalFileName: originalFileName,
@@ -561,7 +561,7 @@ Future<LibraryTrackConversionResult> convertLibraryTrack({
           );
         }
       }
-      return published!;
+      throw const _BatchConversionFailure('convert', 'disabled');
     }
 
     if (isSaf && historyItem != null) {

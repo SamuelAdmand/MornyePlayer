@@ -13,21 +13,16 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/app.dart';
 import 'package:mornye/constants/app_info.dart';
-import 'package:mornye/controllers/extension_auth_launcher.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/app_icon_variant.dart';
-import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/lock_screen_main.dart';
 import 'package:mornye/providers/app_icon_provider.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
+import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/lock_player_wiring.dart';
 import 'package:mornye/providers/media_kinds_wiring.dart';
-import 'package:mornye/providers/moving_cover_wiring.dart';
-import 'package:mornye/providers/system_search_wiring.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -49,18 +44,7 @@ import 'package:mornye/services/activity_attachment.dart';
 import 'package:mornye/services/app_crash_service.dart';
 import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/services/background_favorites.dart';
-import 'package:mornye/services/desktop_deep_links.dart';
-import 'package:mornye/services/desktop_diagnostics.dart';
-import 'package:mornye/services/desktop_library_watcher.dart';
 import 'package:mornye/services/frame_boost.dart';
-import 'package:mornye/services/media_kit_playback_deck.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
-import 'package:mornye/services/link/desktop/link_phone_playback.dart';
-import 'package:mornye/services/link/features/link_phone_features.dart';
-import 'package:mornye/services/link/features/link_remote_playback.dart';
-import 'package:mornye/services/link/link_client_api.dart';
-import 'package:mornye/services/link/link_source_presence.dart';
-import 'package:mornye/services/link/together/link_together_controller.dart';
 import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/lock_player_service.dart';
 import 'package:mornye/services/media_library_browser.dart';
@@ -71,73 +55,29 @@ import 'package:mornye/screens/library_hit_page.dart';
 import 'package:mornye/screens/outside_page.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/theme/material_motion.dart' show MaterialMotionTier;
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/android_tv.dart';
-import 'package:mornye/utils/image_cache_utils.dart' show growDesktopImageCache;
 import 'package:mornye/utils/local_library_scan_prefs.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/page_choices.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/utils/view_display.dart';
-import 'package:mornye/widgets/desktop/desktop_commands.dart'
-    show desktopBindings, restoreDesktopSidebar;
-import 'package:mornye/widgets/desktop/desktop_inspector.dart'
-    show bindDesktopFullScreenLyrics;
-import 'package:mornye/widgets/desktop/desktop_player_bar.dart'
-    show desktopMiniPlayerLyrics;
-import 'package:mornye/widgets/desktop/desktop_table_columns.dart'
-    show restoreDesktopSongsColumns;
-import 'package:mornye/widgets/desktop/desktop_wheel_smoother.dart';
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show listenDesktopWindowFullScreen, loadDesktopWindowFrame;
 import 'package:mornye/widgets/opening/app_opening.dart';
 
 final _log = AppLogger('Main');
-_StartupBenchmark? _startupBenchmark;
-
-/// Desktop binding: eases mouse wheel notches before they reach the
-/// scrollables (see [DesktopWheelSmoother]).
-class _DesktopBinding extends WidgetsFlutterBinding {
-  static _DesktopBinding? _instance;
-
-  static WidgetsBinding ensureInitialized() => _instance ??= _DesktopBinding();
-
-  late final _wheel = DesktopWheelSmoother.forBinding(
-    this,
-    dispatch: _handlePointerEvent,
-  );
-
-  void _handlePointerEvent(PointerEvent event) =>
-      super.handlePointerEvent(event);
-
-  @override
-  void handlePointerEvent(PointerEvent event) {
-    if (_wheel.handlePointerEvent(event)) return;
-    super.handlePointerEvent(event);
-  }
-}
 
 /// Named by `LockPlayerActivity`, whose engine finds functions in this file only.
 @pragma('vm:entry-point')
 void lockScreenMain() => runLockScreen();
 
 void main() {
-  if (const bool.fromEnvironment('CORE_BACKEND_STARTUP_BENCHMARK')) {
-    _startupBenchmark = _StartupBenchmark();
-  }
   // Catch uncaught Dart errors so a failing async path is logged, not fatal.
   // Native backend crashes still can't be caught here.
   runZonedGuarded(
     () async {
-      final binding = isDesktopPlatform && kDesktopWheelSmoothing
-          ? _DesktopBinding.ensureInitialized()
-          : WidgetsFlutterBinding.ensureInitialized();
+      final binding = WidgetsFlutterBinding.ensureInitialized();
       // The preferences plugin answers without an Activity, so on Android
       // the load overlaps the Activity's creation.
       final preferences = loadStartupPreferences();
-      // Desktop: log files and the unclean-exit marker, awaited before the
-      // error hooks below start writing to them.
-      final desktopDiagnostics = DesktopDiagnostics.initialize();
       Future<(InstallationState?, Object?)>? installMarker;
       if (Platform.isAndroid) {
         // A media service can start the engine before MainActivity registers
@@ -171,8 +111,7 @@ void main() {
       );
       // Awaited before runApp, which reports a failure once.
       final orientation = _initializeOrientation()..ignore();
-      if (isDesktopPlatform) MediaKitPlaybackDeck.releaseOutputsOnExit();
-      LicenseRegistry.addLicense(() async* {
+       LicenseRegistry.addLicense(() async* {
         yield LicenseEntryWithLineBreaks(
           const [AppInfo.appName],
           '${AppInfo.copyright}\n\n${AppInfo.license}\n\n'
@@ -188,9 +127,6 @@ void main() {
             'assets/fonts/GoogleSansFlex-LICENSE.txt',
           ),
         );
-        yield LicenseEntryWithLineBreaks(const [
-          'libsmb2',
-        ], await rootBundle.loadString('assets/licenses/libsmb2.txt'));
         yield LicenseEntryWithLineBreaks(const [
           'Material Color Utilities (native palette)',
           'Dart SDK (native Random compatibility)',
@@ -231,9 +167,7 @@ void main() {
           ], await rootBundle.loadString('assets/licenses/flac.txt'));
         }
       });
-      _startupBenchmark?.observeFirstFrame();
-
-      await desktopDiagnostics;
+ 
       final previousOnError = FlutterError.onError;
       FlutterError.onError = (details) {
         previousOnError?.call(details);
@@ -277,13 +211,6 @@ void main() {
       if (Platform.isAndroid) {
         AudioService.setAndroidBrowserStartHandler(_startBrowserPlayback);
       }
-      if (isDesktopPlatform) {
-        unawaited(loadDesktopWindowFrame());
-        restoreDesktopSidebar(prefs);
-        desktopMiniPlayerLyrics.value = PageChoices.miniPlayerLyrics;
-        desktopBindings.restore(prefs);
-        restoreDesktopSongsColumns(prefs);
-      }
       final bootstrapTheme = loadBootstrapThemeSettings(prefs);
       final initialSafValidation = safValidation == null
           ? null
@@ -322,39 +249,6 @@ void main() {
             ),
             openingShownProvider.overrideWithValue(
               Platform.isAndroid ? AppIconService.instance.openingShown : null,
-            ),
-            // While the paired desktop plays in the phone's place, the
-            // player screens show and drive it; on the desktop, the phone
-            // it follows.
-            activeRemotePlaybackProvider.overrideWith(
-              (ref) =>
-                  ref.watch(linkRemotePlaybackProvider) ??
-                  ref.watch(linkFollowedPhonePlaybackProvider),
-            ),
-            // Songs picked on the desktop go to the chosen phone, also
-            // before it plays in the desktop's place.
-            pickRemotePlaybackProvider.overrideWith(
-              (ref) =>
-                  ref.watch(linkRemotePlaybackProvider) ??
-                  ref.watch(linkPickPhonePlaybackProvider),
-            ),
-            // Playing together, this phone sounds while its screens show
-            // the computer: its volume controls stay its own.
-            soundsBesideRemoteProvider.overrideWith(
-              (ref) => ref.watch(
-                linkPlayTogetherProvider.select((state) => state.active),
-              ),
-            ),
-            // Also while songs transfer, so the computer can still ask for
-            // this phone's files and hear how a transfer stands, and while
-            // the two play together.
-            linkKeepConnectedProvider.overrideWith(
-              (ref) =>
-                  ref.watch(linkRemotePlaybackProvider) != null ||
-                  ref.watch(linkPhoneTransfersActiveProvider) ||
-                  ref.watch(
-                    linkPlayTogetherProvider.select((state) => state.active),
-                  ),
             ),
           ],
           child: EagerInitialization(
@@ -479,79 +373,6 @@ Future<bool> _runAppAction(AppAction action) async {
       );
       if (!played) ShellNavigationService.requestTab(ShellTab.library);
       return played;
-  }
-}
-
-// Opt-in release measurement. The ordinary startup path owns initialization;
-// reporting and validation happen after both measured boundaries are captured.
-class _StartupBenchmark {
-  final _watch = Stopwatch()..start();
-  late final Future<int> _firstFrame;
-
-  void observeFirstFrame() {
-    _firstFrame = WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
-      (_) => _watch.elapsedMicroseconds,
-    );
-  }
-
-  void extensionsReady(ExtensionState state, AppSettings settings) {
-    final ready = _watch.elapsedMicroseconds;
-    unawaited(_report(state, settings, ready));
-  }
-
-  Future<void> _report(
-    ExtensionState state,
-    AppSettings settings,
-    int ready,
-  ) async {
-    try {
-      if (!kReleaseMode) throw StateError('Startup benchmark requires release');
-      final firstFrame = await _firstFrame.timeout(const Duration(seconds: 30));
-      if (!state.isInitialized || state.error != null) {
-        throw StateError('Extensions are not ready: ${state.error}');
-      }
-      final backends = await PlatformBridge.getBackendImplementations();
-      const backend = String.fromEnvironment('EXPECTED_CORE_BACKEND');
-      if (!const ['go', 'rust'].contains(backend) ||
-          backends.length != 4 ||
-          backends.values.any((value) => value != backend)) {
-        throw StateError('Unexpected backend ownership: $backends');
-      }
-      await _write({
-        'result': 'CORE_BACKEND_STARTUP_PASS backend=$backend',
-        'startup': {
-          'schema': 1,
-          'backend': backend,
-          'mode': 'release',
-          'start_boundary': 'Dart main entry before bindings',
-          'first_frame_boundary': 'first rasterized frame observed',
-          'ready_boundary': 'production ensureInitialized completed',
-          'cache': 'fresh process; warm filesystem',
-          'first_frame_us': firstFrame,
-          'extensions_ready_us': ready,
-          'settings_sha256': sha256
-              .convert(utf8.encode(jsonEncode(settings.toJson())))
-              .toString(),
-          'extensions': [
-            for (final extension in state.extensions)
-              {
-                'id': extension.id,
-                'enabled': extension.enabled,
-                'status': extension.status,
-              },
-          ],
-        },
-      });
-    } catch (error) {
-      await _write({'result': 'CORE_BACKEND_STARTUP_FAIL $error'});
-    }
-  }
-
-  Future<void> _write(Map<String, Object?> result) async {
-    final support = await getApplicationSupportDirectory();
-    await File(
-      '${support.path}/core-backend-probe-result.json',
-    ).writeAsString(jsonEncode({'pid': pid, ...result}), flush: true);
   }
 }
 
@@ -710,16 +531,7 @@ void _configureImageCache(RuntimeProfile runtimeProfile) {
   _fitImageCacheToWindow();
 }
 
-/// On a computer the window's size sets how many covers show at once.
-void _fitImageCacheToWindow() {
-  if (!isDesktopPlatform) return;
-  final window = WidgetsBinding.instance.platformDispatcher.implicitView;
-  if (window == null) return;
-  growDesktopImageCache(
-    PaintingBinding.instance.imageCache,
-    window.physicalSize,
-  );
-}
+void _fitImageCacheToWindow() {}
 
 class EagerInitialization extends ConsumerStatefulWidget {
   const EagerInitialization({super.key, required this.child});
@@ -737,17 +549,8 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
   Timer? _localLibraryWarmupTimer;
   bool _localLibraryWarmupScheduled = false;
   bool _autoScanTriggeredOnLaunch = false;
-  StreamSubscription<void>? _verificationNotificationSubscription;
-  StreamSubscription<void>? _extensionAuthCallbackSubscription;
-  DesktopDeepLinks? _deepLinks;
-  DesktopLibraryWatcher? _desktopLibraryWatcher;
-  ProviderSubscription<bool>? _desktopLibraryWatchSub;
-  ProviderSubscription<List<LocalLibrarySource>>? _desktopLibrarySourcesSub;
-  ProviderSubscription<Object?>? _stationMovesSub;
   void Function()? _browserStartsUndo;
-  ProviderSubscription<Object?>? _movingCoverSub;
   List<ProviderSubscription<Object?>> _lockPlayerSubs = const [];
-  SystemSearchSync? _systemSearch;
 
   @override
   void initState() {
@@ -757,42 +560,13 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       if (!mounted) return;
       _logRefreshRate();
       unawaited(TrackArtworkFolder.instance.initialize());
-      _verificationNotificationSubscription =
-          PlatformBridge.verificationNotificationEvents().listen(
-            (_) => unawaited(_consumeVerificationNotification()),
-          );
-      _extensionAuthCallbackSubscription =
-          PlatformBridge.extensionAuthCallbackEvents().listen(
-            (_) => unawaited(_completeExtensionCallback()),
-          );
-      // After the callback subscription, so a launch URL is not missed.
-      _deepLinks = DesktopDeepLinks(handleCallbacks: isDesktopPlatform)
-        ..start();
-      if (isDesktopPlatform) {
-        listenDesktopWindowFullScreen();
-        bindDesktopFullScreenLyrics();
-        // Starts the Mornye Link server when the owner turned it on.
-        ref.read(linkDesktopHostProvider);
-        // Hides a phone's songs while it is not connected.
-        ref.read(linkSourcePresenceProvider);
-      }
       _initializeAppServices();
-      _initializeExtensions();
       _initializeDeferredProviders();
-      installAppPodcastChapters(ref);
-      _stationMovesSub = watchStationMoves(ref);
       _browserStartsUndo = noteBrowserStarts(ref);
       if (Platform.isAndroid) {
         LockPlayerService.instance.calm =
             ref.read(materialMotionTierProvider) == MaterialMotionTier.low;
         _lockPlayerSubs = watchLockPlayer(ref);
-      }
-      if (Platform.isIOS) {
-        _movingCoverSub = watchMovingCover(ref);
-        _systemSearch = SystemSearchSync(
-          ref,
-          strings: () => appLocalizationsFor(ref.read(settingsProvider).locale),
-        );
       }
     });
   }
@@ -804,19 +578,10 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     _localLibraryEnabledSub?.close();
     _downloadHistoryWarmupTimer?.cancel();
     _localLibraryWarmupTimer?.cancel();
-    _verificationNotificationSubscription?.cancel();
-    _extensionAuthCallbackSubscription?.cancel();
-    unawaited(_deepLinks?.dispose());
-    _desktopLibraryWatchSub?.close();
-    _stationMovesSub?.close();
     _browserStartsUndo?.call();
-    _movingCoverSub?.close();
     for (final subscription in _lockPlayerSubs) {
       subscription.close();
     }
-    _systemSearch?.dispose();
-    _stopDesktopLibraryWatcher();
-    NotificationService().verificationNotifications.setHandler(null);
     super.dispose();
   }
 
@@ -847,7 +612,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       if (TrackArtworkFolder.instance.enabled) {
         unawaited(TrackArtworkFolder.instance.refresh());
       }
-      unawaited(_consumeVerificationNotification());
       CoverCacheManager.scheduleMaintenance();
       // Native downloads can finish while Flutter is suspended. Refresh the
       // persisted history even when no queued item remains to reconcile.
@@ -864,25 +628,8 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
               .refreshSourceAvailability(scanReconnected: true),
         );
       }
-      if (ref.read(downloadQueueProvider.exists)) {
-        ref
-            .read(downloadQueueProvider.notifier)
-            .resumePendingDownloadsOnForeground();
-      }
     } else if (state == AppLifecycleState.paused) {
       CoverCacheManager.stopMaintenance();
-      // Last reliable moment before the OS may kill the process: make sure
-      // any debounced download-queue persistence reaches disk.
-      if (ref.read(downloadQueueProvider.exists)) {
-        unawaited(
-          ref
-              .read(downloadQueueProvider.notifier)
-              .flushQueuePersistence()
-              .catchError((Object error) {
-                _log.e('Failed to flush background download queue: $error');
-              }),
-        );
-      }
       unawaited(PlatformBridge.releaseNativeMemory());
     }
   }
@@ -920,45 +667,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       },
     );
 
-    if (isDesktopPlatform) {
-      _desktopLibraryWatchSub = ref.listenManual<bool>(
-        settingsProvider.select(_desktopLibraryWatchEnabled),
-        (_, _) => _updateDesktopLibraryWatcher(),
-      );
-    }
-  }
-
-  static bool _desktopLibraryWatchEnabled(AppSettings settings) =>
-      settings.localLibraryEnabled && settings.localLibraryAutoScan != 'off';
-
-  /// Starts or stops the desktop folder watcher. Starts only once the
-  /// library provider is warm, so watching never delays startup.
-  void _updateDesktopLibraryWatcher() {
-    if (!isDesktopPlatform || !mounted) return;
-    if (!_desktopLibraryWatchEnabled(ref.read(settingsProvider)) ||
-        !ref.read(localLibraryProvider.exists)) {
-      _stopDesktopLibraryWatcher();
-      return;
-    }
-    if (_desktopLibraryWatcher != null) return;
-    final watcher = _desktopLibraryWatcher = DesktopLibraryWatcher(
-      scanSource: (sourceId) => ref
-          .read(localLibraryProvider.notifier)
-          .startSourceScan(sourceId, notify: false, waitForCurrentScan: true),
-      isScanning: () => ref.read(localLibraryProvider).isScanning,
-    );
-    _desktopLibrarySourcesSub = ref.listenManual<List<LocalLibrarySource>>(
-      localLibraryProvider.select((state) => state.sources),
-      (_, sources) => unawaited(watcher.updateSources(sources)),
-      fireImmediately: true,
-    );
-  }
-
-  void _stopDesktopLibraryWatcher() {
-    _desktopLibrarySourcesSub?.close();
-    _desktopLibrarySourcesSub = null;
-    unawaited(_desktopLibraryWatcher?.dispose());
-    _desktopLibraryWatcher = null;
   }
 
   Timer _scheduleProviderWarmup(Duration delay, VoidCallback action) {
@@ -979,7 +687,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
           return;
         }
         ref.read(localLibraryProvider);
-        _updateDesktopLibraryWatcher();
         if (!_autoScanTriggeredOnLaunch) {
           _autoScanTriggeredOnLaunch = true;
           Future.delayed(const Duration(milliseconds: 500), () {
@@ -996,16 +703,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     final settings = ref.read(settingsProvider);
     if (!settings.localLibraryEnabled) return;
     if (settings.localLibraryAutoScan == 'off') return;
-
-    if (isDesktopPlatform) {
-      // The desktop backend only answers a scan once this has set it up.
-      try {
-        await ref.read(extensionProvider.notifier).ensureInitialized();
-      } catch (_) {
-        // Reported by _initializeExtensions; the scan shows its own error.
-      }
-      if (!mounted) return;
-    }
 
     final libraryState = ref.read(localLibraryProvider);
     if (libraryState.isScanning) return;
@@ -1063,54 +760,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       ]);
     } catch (e) {
       debugPrint('Failed to initialize app services: $e');
-    }
-  }
-
-  Future<void> _initializeExtensions() async {
-    try {
-      await ref.read(extensionProvider.notifier).ensureInitialized();
-      _startupBenchmark?.extensionsReady(
-        ref.read(extensionProvider),
-        ref.read(settingsProvider),
-      );
-      if (!mounted) return;
-      NotificationService().verificationNotifications.setHandler((
-        target,
-      ) async {
-        if (!mounted) return;
-        try {
-          await ref
-              .read(downloadQueueProvider.notifier)
-              .handleVerificationNotificationTap(target);
-        } catch (error) {
-          _log.w('Could not open verification notification: $error');
-          if (mounted) showExtensionVerificationUnavailable(target.extensionId);
-        }
-      });
-      await _consumeVerificationNotification();
-    } catch (e) {
-      debugPrint('Failed to initialize extensions: $e');
-    }
-  }
-
-  Future<void> _consumeVerificationNotification() async {
-    if (!mounted || !Platform.isAndroid) return;
-    try {
-      final payload = await PlatformBridge.consumeVerificationNotification();
-      if (mounted) {
-        NotificationService().verificationNotifications.receive(payload);
-      }
-    } catch (error) {
-      _log.w('Could not read pending verification notification: $error');
-    }
-  }
-
-  Future<void> _completeExtensionCallback() async {
-    try {
-      await ref.read(extensionProvider.notifier).ensureInitialized();
-      await PlatformBridge.processPendingExtensionCallbacks();
-    } catch (error) {
-      _log.w('Could not complete extension verification: $error');
     }
   }
 

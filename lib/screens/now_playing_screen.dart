@@ -23,8 +23,6 @@ import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/routes/player_morph.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/services/link/features/link_save_offline.dart'
-    show LinkOfflineSong;
 import 'package:mornye/providers/equalizer_provider.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -49,9 +47,7 @@ import 'package:mornye/widgets/cover_viewer.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart'
     show DesktopCommand, desktopTooltip;
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
 import 'package:mornye/widgets/network_offline_actions.dart';
-import 'package:mornye/widgets/link/link_devices_sheet.dart';
 import 'package:mornye/widgets/playback_route_label.dart';
 import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/playback_gain_sheet.dart';
@@ -63,7 +59,7 @@ import 'package:mornye/widgets/lyrics_screen_awake.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_collection_actions.dart';
 import 'package:mornye/widgets/player_gesture_regions.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_actions.dart';
+import 'package:mornye/widgets/player_kinds/player_kind_actions.dart' hide showPlayerChaptersSheet;
 import 'package:mornye/widgets/player_kinds/player_chapters_sheet.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
@@ -718,7 +714,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final reservesPlayingOnRow =
         !_twoPane &&
         screen.height >= (mornye ? _mornyePlayingOnMinScreenHeight : 640) &&
-        (!materialPhone || ref.watch(linkPhoneClientProvider) != null);
+        !materialPhone;
     final playingOnColor = mornye ? Colors.white : colorScheme.primary;
     final playingOnStyle = mornye
         ? Theme.of(
@@ -954,7 +950,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   // A phone reaches the paired computer from its output
                   // button and its queue with a swipe up or from More.
                   if (!materialPhone) ...[
-                    LinkDevicesButton(color: overCover ? Colors.white : null),
+                    const SizedBox.shrink(),
                     AppIconButton(
                       tooltip: context.l10n.nowPlayingUpNext,
                       color: overCover ? Colors.white : null,
@@ -1164,8 +1160,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                               ),
                               // The row spreads its buttons apart, so the
                               // Devices entry only takes a slot when paired.
-                              if (ref.watch(linkPhoneClientProvider) != null)
-                                const LinkDevicesButton(color: Colors.white),
+                              
                               IconButton(
                                 tooltip: context.l10n.nowPlayingUpNext,
                                 color: Colors.white,
@@ -1276,7 +1271,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                         footerScheme.surfaceContainerHigh,
                                     width: segment,
                                     // A phone's header has no Devices button.
-                                    linkDevices: materialPhone,
+                                    linkDevices: false,
                                   ),
                                 ],
                               );
@@ -1291,42 +1286,22 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           // Only while the sound goes elsewhere: nothing
                           // waits empty under the footer.
                           _PlayingOnRoom(
-                            child: LinkPlayingOnLabel(
-                              height: _playingOnRowHeight,
-                              idle: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: PlaybackRouteLabel(
+                            child: PlaybackRouteLabel(
                                   color: playingOnColor,
                                   style: playingOnStyle,
                                   height: _playingOnRowHeight,
                                 ),
-                              ),
-                            ),
                           ),
                           const SizedBox(height: 8),
                         ] else if (!reservesPlayingOnRow) ...[
-                          LinkPlayingOnLabel(
-                            color: mornye ? Colors.white : null,
-                          ),
+                          const SizedBox.shrink(),
                           const SizedBox(height: 8),
                         ] else
                           SizedBox(
                             key: const ValueKey('link-playing-on-row'),
                             height: _playingOnRowHeight,
                             child: Center(
-                              child: LinkPlayingOnLabel(
-                                color: mornye ? Colors.white : null,
-                                height: _playingOnRowHeight,
-                                // Where the music plays and where it comes
-                                // from read from one place: a receiver or
-                                // a wireless speaker first, then the source.
-                                idle: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: PlaybackRouteLabel(
+                              child: PlaybackRouteLabel(
                                     color: playingOnColor,
                                     style: playingOnStyle,
                                     glyphSize: mornye ? 13 : 16,
@@ -1341,8 +1316,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                             padding: EdgeInsets.zero,
                                           ),
                                   ),
-                                ),
-                              ),
                             ),
                           ),
                       ],
@@ -2096,15 +2069,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             support: playbackTempoSupport.value,
             own: ref.read(playerSongTempoProvider),
           );
-    final linkClient = ref.read(linkPhoneClientProvider);
-    // Only songs move between paired devices.
-    final transfer = kind.isSong
-        ? await linkTransferSongsOfPlaying(
-            ref,
-            mediaId: mediaItem.id,
-            source: source,
-          )
-        : null;
+    const Object? linkClient = null;
+    const Object? transfer = null;
     if (!mounted || !context.mounted) return;
     // The Loved row names what a tap does, so it waits for the song's
     // identity, which the page has usually resolved already.
@@ -2121,11 +2087,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         if (!mounted || !context.mounted) return;
       }
     }
-    final sendToDesktop =
-        transfer == null || transfer.phone.isEmpty || linkClient == null
-        ? null
-        : linkDesktopName(linkClient);
-    final saveToPhone = transfer?.desktop.isNotEmpty ?? false;
+    const String? sendToDesktop = null;
+    const saveToPhone = false;
     Future<void> run(String? action) => _runMoreAction(
       context,
       action,
@@ -2165,9 +2128,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   source: source,
                   loved: watchPlayerItemLoved(sheetRef, mediaItem),
                   sendToDesktop: sendToDesktop,
-                  sendIcon: linkClient == null
-                      ? null
-                      : linkSendToHostIcon(linkClient),
+                  sendIcon: null,
                   saveToPhone: saveToPhone,
                   sleepTimerSubtitle: sleepTimerSubtitle,
                   tempoSubtitle: tempoSubtitle,
@@ -2213,7 +2174,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               tempoSubtitle: tempoSubtitle,
               volumeShown: volumeShown,
               sendToDesktop: sendToDesktop,
-              sendToPhoneHost: linkClient?.server.isPhone ?? false,
+              sendToPhoneHost: false,
               saveToPhone: saveToPhone,
             ),
           )
@@ -2233,9 +2194,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       source: source,
                       loved: loved,
                       sendToDesktop: linkClient == null ? null : sendToDesktop,
-                      sendIcon: linkClient == null
-                          ? null
-                          : linkSendToHostIcon(linkClient),
+                      sendIcon: null,
                       saveToPhone: saveToPhone,
                       sleepTimerSubtitle: sleepTimerSubtitle,
                       tempoSubtitle: tempoSubtitle,
@@ -2266,8 +2225,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     required MediaItem mediaItem,
     required String source,
     required ColorScheme colorScheme,
-    required ({List<LinkOfflineSong> desktop, List<UnifiedLibraryItem> phone})?
-    transfer,
+    required Object? transfer,
   }) async {
     if (!mounted || !context.mounted) return;
     switch (action) {
@@ -2310,16 +2268,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         break;
       case 'shareLyrics':
         await _shareLyrics();
-        break;
-      case 'linkSend':
-        if (transfer != null) {
-          await linkSendSongsToDesktop(context, ref, transfer.phone);
-        }
-        break;
-      case 'linkSave':
-        if (transfer != null) {
-          linkSaveSongsToPhone(context, ref, transfer.desktop);
-        }
         break;
       case 'networkOffline':
         await savePlayingNetworkOffline(context, ref, mediaItem);
@@ -2419,7 +2367,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             l10n.linkSendToDesktop(name),
             arrow: false,
           ),
-        if (saveToPhone)
+        if (false)
           _MoreRow(
             'linkSave',
             Icons.phone_android,
