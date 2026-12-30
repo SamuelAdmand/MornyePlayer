@@ -325,6 +325,8 @@ dependencies {
     ksp("androidx.appfunctions:appfunctions-compiler:1.0.0")
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.activity:activity-ktx:1.13.1")
+    // UsbDirectPlayback accesses AudioService (a MediaBrowserServiceCompat subclass).
+    implementation("androidx.media:media:1.8.0")
     // The root build pins every Media3 module, video_player_android's too.
     implementation("androidx.media3:media3-exoplayer:${rootProject.extra["media3Version"]}")
     // NativeDownloadFinalizer imports FFmpegKit APIs directly. The Flutter
